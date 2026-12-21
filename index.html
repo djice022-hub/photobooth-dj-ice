@@ -5,19 +5,18 @@
   <link rel="manifest" href="manifest.json">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Photobooth - DJ ICE</title>
-  
-  <!-- Configuration Web App (PWA) Plein Écran pour Tablette -->
+
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="DJ ICE Photo">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#000000">
-  
+
   <link rel="apple-touch-icon" href="logo.png">
   <link rel="icon" type="image/png" href="logo.png">
 
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
-  
+
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     body {
@@ -30,7 +29,7 @@
       user-select: none;
       -webkit-user-select: none;
     }
-    
+
     .container {
       position: relative;
       width: 100vw;
@@ -38,11 +37,11 @@
       background: #000;
       overflow: hidden;
     }
-    
+
     video, #photoResult {
       width: 100%;
       height: 100%;
-      object-fit: cover; /* Mode zoom plein écran actif */
+      object-fit: cover;
       position: absolute;
       top: 0;
       left: 0;
@@ -55,13 +54,13 @@
       width: 100%;
       height: 100%;
       pointer-events: none;
-      object-fit: fill; 
+      object-fit: fill;
       z-index: 10;
     }
-    
+
     #photoResult { display: none; z-index: 5; }
     video { z-index: 1; }
-    
+
     .countdown {
       position: absolute;
       top: 50%;
@@ -136,7 +135,7 @@
     }
 
     .select-cam {
-      max-width: 200px;
+      max-width: 220px;
       text-overflow: ellipsis;
     }
 
@@ -191,7 +190,7 @@
       padding: 30px;
       overflow-y: auto;
     }
-    
+
     .modal-header {
       display: flex;
       justify-content: space-between;
@@ -213,7 +212,7 @@
     }
     .btn-zip { background: #00cc66; color: white; }
     .btn-close { background: #ff3333; color: white; }
-    
+
     .grid-container {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -268,7 +267,6 @@
       align-items: center;
       cursor: pointer;
       transition: all 0.2s ease;
-      position: relative;
     }
 
     .frame-card.active {
@@ -286,7 +284,6 @@
       justify-content: center;
       margin-bottom: 10px;
       overflow: hidden;
-      position: relative;
     }
 
     .frame-preview img {
@@ -295,29 +292,14 @@
       object-fit: contain;
     }
 
-    .upload-box {
-      border: 2px dashed #ff0055;
-      background: rgba(255, 0, 85, 0.05);
+    .info-box {
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.05);
       border-radius: 12px;
-      padding: 20px;
-      text-align: center;
+      padding: 15px 20px;
       margin-bottom: 25px;
-      cursor: pointer;
-    }
-
-    .upload-box input { display: none; }
-
-    .btn-delete-frame-card {
-      margin-top: 10px;
-      width: 100%;
-      background: rgba(255, 0, 0, 0.8);
-      color: white;
-      border: none;
-      border-radius: 15px;
-      padding: 6px 10px;
-      font-size: 0.85rem;
-      font-weight: bold;
-      cursor: pointer;
+      color: #ddd;
+      font-size: 0.95rem;
     }
   </style>
 </head>
@@ -326,12 +308,12 @@
   <div class="container">
     <video id="webcam" autoplay playsinline muted></video>
     <img id="photoResult" alt="Photo prise" />
-    <img id="frame" class="overlay-frame" src="" alt="Cadre" onError="this.style.display='none'" />
-    
+    <img id="frame" class="overlay-frame" src="" alt="Cadre" onerror="this.style.display='none'" />
+
     <button id="enableCamBtn" class="btn-cam-enable" onclick="initCamera()">🎥 TOUCHER POUR ACTIVER LA CAMÉRA</button>
 
     <div id="countdown" class="countdown">3</div>
-    
+
     <div class="top-bar">
       <select id="cameraSelect" class="select-cam" onchange="changeCamera(this.value)">
         <option value="">Chargement caméras...</option>
@@ -341,7 +323,7 @@
       <button class="btn-top" onclick="toggleGallery()">🖼️ Galerie (<span id="photoCount">0</span>)</button>
     </div>
 
-    <div id="djNotice">📱 Venez chercher votre photo auprès du DJ pour qu'il vous l'imprime,merci</div>
+    <div id="djNotice">📱 Venez chercher votre photo auprès du DJ pour qu'il vous l'imprime, merci</div>
     <div id="reloadNotice">Photo affichée pendant <span id="timerSec">15</span>s...</div>
     <button id="startBtn" class="btn-shoot" onclick="startPhotobooth()">📸 PRENDRE UNE PHOTO</button>
   </div>
@@ -349,22 +331,15 @@
   <!-- Modal Cadres -->
   <div id="frameModal" class="modal">
     <div class="modal-header">
-      <h2>Choisir ou Ajouter un Cadre</h2>
+      <h2>Choisir un Cadre</h2>
       <button class="btn-action btn-close" onclick="toggleFrameModal()">Fermer ❌</button>
     </div>
 
-    <label class="upload-box">
-      <h3>➕ Importer un nouveau cadre (.PNG transparent)</h3>
-      <p style="font-size: 0.9rem; color: #aaa; margin-top: 5px;">Optimisé et synchronisé automatiquement via Firebase</p>
-      <input type="file" id="frameInput" accept="image/png" onchange="handleFrameUpload(event)">
-    </label>
-
-    <div id="frameGrid" class="grid-container">
-      <div class="frame-card active" id="card-none" onclick="selectFrame(null, 'card-none')">
-        <div class="frame-preview" style="color: #666; font-weight: bold;">SANS CADRE</div>
-        <span>Aucun cadre</span>
-      </div>
+    <div class="info-box">
+      Place tes images de cadres (idéalement en <strong>960 × 540</strong>) dans le dossier <strong>frames/</strong> de ton site GitHub, puis ajuste la liste <strong>LOCAL_FRAMES</strong> dans le code si tu ajoutes ou renommes des fichiers.
     </div>
+
+    <div id="frameGrid" class="grid-container"></div>
   </div>
 
   <!-- Modal Galerie -->
@@ -383,8 +358,8 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-    import { 
-      getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy 
+    import {
+      getFirestore, collection, addDoc, onSnapshot, deleteDoc, doc, query, orderBy
     } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
     const firebaseConfig = {
@@ -395,6 +370,14 @@
       messagingSenderId: "317176553708",
       appId: "1:317176553708:web:09c5177d85c61ffc36c5c9"
     };
+
+    // Liste des cadres présents dans le dossier "frames/" à côté de index.html
+    const LOCAL_FRAMES = [
+      { id: "cadre1", name: "Cadre 1", url: "frames/cadre1.png" },
+      { id: "cadre2", name: "Cadre 2", url: "frames/cadre2.png" },
+      { id: "cadre3", name: "Cadre 3", url: "frames/cadre3.png" },
+      { id: "cadre4", name: "Cadre 4", url: "frames/cadre4.png" }
+    ];
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
@@ -421,10 +404,55 @@
     let currentPhotosList = [];
     let currentDeviceId = null;
 
-    // Initialisation et énumération des caméras
+    function renderFrames() {
+      frameGrid.innerHTML = "";
+
+      const noneCard = document.createElement('div');
+      noneCard.className = `frame-card ${!selectedFrameData ? 'active' : ''}`;
+      noneCard.id = "card-none";
+      noneCard.onclick = () => selectFrame(null, "card-none");
+      noneCard.innerHTML = `
+        <div class="frame-preview" style="color: #666; font-weight: bold;">SANS CADRE</div>
+        <span>Aucun cadre</span>
+      `;
+      frameGrid.appendChild(noneCard);
+
+      LOCAL_FRAMES.forEach((item) => {
+        const cardId = `card-${item.id}`;
+        const isSelected = selectedFrameData && selectedFrameData.id === item.id;
+        const card = document.createElement('div');
+        card.className = `frame-card ${isSelected ? 'active' : ''}`;
+        card.id = cardId;
+        card.onclick = () => selectFrame(item, cardId);
+        card.innerHTML = `
+          <div class="frame-preview">
+            <img src="${item.url}" alt="${item.name}" onerror="this.parentElement.innerText='Fichier introuvable'" />
+          </div>
+          <span>${item.name}</span>
+        `;
+        frameGrid.appendChild(card);
+      });
+    }
+
+    window.selectFrame = function(frameObj, cardId) {
+      document.querySelectorAll('.frame-card').forEach(c => c.classList.remove('active'));
+      const cardEl = document.getElementById(cardId);
+      if (cardEl) cardEl.classList.add('active');
+
+      if (!frameObj) {
+        selectedFrameData = null;
+        frame.src = "";
+        frame.style.display = 'none';
+      } else {
+        selectedFrameData = frameObj;
+        frame.src = frameObj.url;
+        frame.style.display = 'block';
+      }
+    };
+
     window.initCamera = async function(targetDeviceId = null) {
       enableCamBtn.style.display = 'none';
-      
+
       if (video.srcObject) {
         video.srcObject.getTracks().forEach(track => track.stop());
       }
@@ -435,7 +463,7 @@
 
         const devices = await navigator.mediaDevices.enumerateDevices();
         const videoDevices = devices.filter(device => device.kind === 'videoinput');
-        
+
         cameraSelect.innerHTML = "";
         videoDevices.forEach((device, index) => {
           const option = document.createElement('option');
@@ -454,12 +482,10 @@
 
         const deviceToUse = targetDeviceId || currentDeviceId || (videoDevices.length > 0 ? videoDevices[videoDevices.length - 1].deviceId : null);
 
-        const constraints = {
+        const stream = await navigator.mediaDevices.getUserMedia({
           video: deviceToUse ? { deviceId: { exact: deviceToUse } } : true,
           audio: false
-        };
-
-        const stream = await navigator.mediaDevices.getUserMedia(constraints);
+        });
         video.srcObject = stream;
         await video.play();
 
@@ -488,7 +514,7 @@
       reloadNotice.style.display = 'none';
       video.style.display = 'block';
       startBtn.style.display = 'block';
-      
+
       if (!video.srcObject || video.paused) {
         initCamera(currentDeviceId);
       }
@@ -504,7 +530,7 @@
       djNotice.style.display = 'none';
       reloadNotice.style.display = 'none';
       video.style.display = 'block';
-      
+
       let count = 3;
       countdownEl.innerText = count;
       countdownEl.style.display = 'block';
@@ -523,8 +549,8 @@
 
     async function takePhoto() {
       const context = canvas.getContext('2d');
-      const w = video.videoWidth || 1280;
-      const h = video.videoHeight || 720;
+      const w = video.videoWidth || 960;
+      const h = video.videoHeight || 540;
       canvas.width = w;
       canvas.height = h;
 
@@ -534,7 +560,6 @@
         context.drawImage(frame, 0, 0, w, h);
       }
 
-      // Qualité photo réglée à 0.7 avec le zoom (object-fit: cover) actif
       const imageData = canvas.toDataURL('image/jpeg', 0.7);
 
       photoResult.src = imageData;
@@ -556,9 +581,9 @@
 
       let timeLeft = 15;
       timerSec.innerText = timeLeft;
-      
+
       if (reloadTimer) clearInterval(reloadTimer);
-      
+
       reloadTimer = setInterval(() => {
         timeLeft--;
         timerSec.innerText = timeLeft;
@@ -568,136 +593,6 @@
         }
       }, 1000);
     }
-
-    window.handleFrameUpload = function(e) {
-      const file = e.target.files[0];
-      if (!file) return;
-
-      const reader = new FileReader();
-      reader.onload = function(event) {
-        const img = new Image();
-        img.onload = async function() {
-          const tempCanvas = document.createElement('canvas');
-          const maxDim = 1280;
-          let width = img.width;
-          let height = img.height;
-
-          if (width > maxDim || height > maxDim) {
-            if (width > height) {
-              height = Math.round((height * maxDim) / width);
-              width = maxDim;
-            } else {
-              width = Math.round((width * maxDim) / height);
-              height = maxDim;
-            }
-          }
-
-          tempCanvas.width = width;
-          tempCanvas.height = height;
-
-          const ctx = tempCanvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, width, height);
-
-          const compressedBase64 = tempCanvas.toDataURL('image/png');
-          const name = file.name.replace('.png', '');
-
-       try {
-            await addDoc(collection(db, "frames"), {
-              name: name,
-              image: compressedBase64,
-              timestamp: Date.now()
-            });
-            alert("Cadre importé et sauvegardé dans Firebase !");
-          } catch (err) {
-            console.error("Erreur Firestore Cadre:", err);
-            alert("Erreur de sauvegarde : " + err.message);
-          }
-        };
-        img.src = event.target.result;
-      };
-      reader.readAsDataURL(file);
-    };
-
-    const framesQuery = query(collection(db, "frames"), orderBy("timestamp", "desc"));
-    onSnapshot(framesQuery, (snapshot) => {
-      frameGrid.innerHTML = `
-        <div class="frame-card ${!selectedFrameData ? 'active' : ''}" id="card-none" onclick="selectFrame(null, 'card-none')">
-          <div class="frame-preview" style="color: #666; font-weight: bold;">SANS CADRE</div>
-          <span>Aucun cadre</span>
-        </div>
-      `;
-
-      let hasActiveFrame = false;
-
-      snapshot.forEach((docSnap) => {
-        const item = { id: docSnap.id, ...docSnap.data() };
-        const cardId = `card-frame-${item.id}`;
-
-        if (!selectedFrameData && snapshot.docs[0].id === item.id) {
-          selectedFrameData = item;
-          frame.src = item.image;
-          frame.style.display = 'block';
-        }
-
-        const isSelected = selectedFrameData && selectedFrameData.id === item.id;
-        if (isSelected) {
-          hasActiveFrame = true;
-          frame.src = item.image;
-          frame.style.display = 'block';
-        }
-
-        const card = document.createElement('div');
-        card.className = `frame-card ${isSelected ? 'active' : ''}`;
-        card.id = cardId;
-        card.onclick = () => selectFrame(item, cardId);
-
-        card.innerHTML = `
-          <div class="frame-preview">
-            <img src="${item.image}" alt="${item.name}" />
-          </div>
-          <span>${item.name}</span>
-          <button class="btn-delete-frame-card" onclick="deleteFrame(event, '${item.id}')">🗑 Supprimer</button>
-        `;
-
-        frameGrid.appendChild(card);
-      });
-
-      if (selectedFrameData && !hasActiveFrame) {
-        selectFrame(null, 'card-none');
-      }
-    }, (error) => {
-      console.error("Erreur chargement cadres:", error);
-    });
-
-    window.selectFrame = function(frameObj, cardId) {
-      document.querySelectorAll('.frame-card').forEach(c => c.classList.remove('active'));
-      const cardEl = document.getElementById(cardId);
-      if (cardEl) cardEl.classList.add('active');
-
-      if (!frameObj) {
-        selectedFrameData = null;
-        frame.src = "";
-        frame.style.display = 'none';
-      } else {
-        selectedFrameData = frameObj;
-        frame.src = frameObj.image;
-        frame.style.display = 'block';
-      }
-    };
-
-    window.deleteFrame = async function(e, id) {
-      e.stopPropagation();
-      if (confirm("Voulez-vous vraiment supprimer ce cadre ?")) {
-        try {
-          await deleteDoc(doc(db, "frames", id));
-          if (selectedFrameData && selectedFrameData.id === id) {
-            selectFrame(null, 'card-none');
-          }
-        } catch (e) {
-          console.error("Erreur de suppression du cadre:", e);
-        }
-      }
-    };
 
     const photosQuery = query(collection(db, "photos"), orderBy("timestamp", "desc"));
     onSnapshot(photosQuery, (snapshot) => {
@@ -767,7 +662,7 @@
       }
     });
 
-    // Lancement initial
+    renderFrames();
     initCamera();
   </script>
 </body>
