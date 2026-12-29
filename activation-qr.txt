@@ -1,0 +1,38 @@
+DJ ICE — ACTIVER LE PARTAGE TEMPORAIRE PAR QR CODE
+=================================================
+Le partage est facultatif. Ne modifiez PAS les règles existantes de /photos : la galerie reste réservée au compte administrateur. Aucune photo n'est envoyée pour le partage sans clic explicite. Le lien contient une clé AES-256-GCM dans son fragment, non enregistrée dans Firebase. Seuls les octets chiffrés sont stockés.
+
+1. Firebase Console > votre projet photobooth-dj-ice > Firestore Database > Règles.
+2. Faites une copie de vos règles actuelles avant toute modification.
+3. Dans le bloc existant « match /databases/{database}/documents { ... } », ajoutez uniquement le bloc ci-dessous. Conservez toutes les autres règles, y compris celles de /photos. Si vous avez une règle générale autorisant les lectures/écritures, ne publiez pas avant vérification.
+4. Testez dans le simulateur de règles : un visiteur anonyme ne doit ni lister ni créer les partages, ni lire /photos. Seul l’administrateur authentifié peut créer, lister ou révoquer un partage.
+5. Ouvrez votre borne, connectez le compte Google autorisé dans Synchronisation et cochez « Autoriser les invités à demander un QR code ». Prenez une photo test, cliquez sur le bouton QR et essayez le lien sur un autre appareil.
+
+    match /photoShares/{shareId} {
+      function shareAdmin() {
+        return request.auth != null
+          && request.auth.token.email == 'djice022@gmail.com'
+          && request.auth.token.email_verified == true;
+      }
+      allow create: if shareAdmin()
+        && shareId.matches('^[A-Za-z0-9_-]{32}$')
+        && request.resource.data.keys().hasOnly(['ciphertext','iv','expiresAt'])
+        && request.resource.data.keys().hasAll(['ciphertext','iv','expiresAt'])
+        && request.resource.data.ciphertext is string
+        && request.resource.data.ciphertext.size() <= 700000
+        && request.resource.data.iv is string
+        && request.resource.data.iv.matches('^[A-Za-z0-9+/]{16}$')
+        && request.resource.data.expiresAt is timestamp
+        && request.resource.data.expiresAt > request.time
+        && request.resource.data.expiresAt <= request.time + duration.value(16, 'm');
+      allow get: if shareAdmin()
+        || (shareId.matches('^[A-Za-z0-9_-]{32}$')
+          && resource.data.expiresAt is timestamp
+          && resource.data.expiresAt > request.time);
+      allow list, delete: if shareAdmin();
+      allow update: if false;
+    }
+
+Le droit de lecture anonyme concerne uniquement un document chiffré, identifié par un identifiant aléatoire, avant son expiration. Les partages ne peuvent pas être listés publiquement. Toute personne possédant le lien complet peut télécharger la photo jusqu'à l'expiration ; ne partagez pas le lien sans accord. L'expiration bloque l'accès mais ne supprime pas automatiquement les données chiffrées. Utilisez « Révoquer tous les liens » dans la borne pour supprimer les documents, ou configurez une règle de conservation TTL séparément si souhaité (la suppression TTL peut être facturée). Les photos déjà téléchargées ne peuvent pas être révoquées. La galerie d'origine reste indépendante.
+
+Documentation : https://firebase.google.com/docs/firestore/security/rules-structure

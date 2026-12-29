@@ -15,3 +15,45 @@
 .frame-toggle span{font-size:.8rem;overflow-wrap:anywhere}
 .frame-toggle:has(input:checked){border-color:#ee5085;background:#2c1b29}
 @media(max-width:480px){.frame-visibility-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.capture-progress{top:9px;right:9px}.frame-toggle{padding:6px}}
+
+/* DJ ICE — borne personnalisable, récupération et projection */
+:root{--event-accent:#f22c80}
+.welcome{background-position:center;background-size:cover;background-repeat:no-repeat;text-align:center;padding:clamp(20px,4vw,48px)}
+.welcome h1,.welcome p{max-width:90%;overflow-wrap:anywhere;text-shadow:0 2px 18px #000b}
+#welcome-message{margin-top:0;color:#efeaf3}
+#camera-message:empty{display:none}
+.welcome-logo img{object-fit:contain}
+.welcome .primary,.capture-btn{background:linear-gradient(115deg,var(--event-accent),color-mix(in srgb,var(--event-accent) 60%,#ffb261));color:#fff;text-shadow:0 1px 5px #000a}
+.brand{position:relative}
+.kiosk-unlock{position:absolute;inset:0;z-index:5;opacity:0;border:0;background:transparent;cursor:pointer;touch-action:none}
+.kiosk-mode .connection{display:none}
+.kiosk-mode .session-summary small{display:none}
+#share-qr{display:block;width:min(100%,320px);height:auto;aspect-ratio:1;margin:18px auto;background:#fff;border-radius:10px}
+#welcome-image-preview{max-width:240px;width:100%;max-height:140px;object-fit:contain;border-radius:8px;background:#0d0b12}
+input[type=color]{height:42px;width:100%;padding:4px;cursor:pointer}
+textarea{width:100%;min-height:80px;color:#fff;background:#1a1720;border:1px solid var(--line);border-radius:8px;padding:12px;font:inherit;resize:vertical}
+input[type=range]{accent-color:#f22c80;width:100%}
+.stats-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0 22px}
+.stats-grid>div{display:grid;gap:6px;border:1px solid var(--line);border-radius:12px;padding:16px;background:#1b1721}
+.stats-grid strong{font-size:clamp(1.5rem,5vw,2.4rem);color:#f0c992}
+.stats-grid span{color:var(--muted);font-size:.84rem}
+.animations-on .count-pulse{animation:dj-count-pulse .62s cubic-bezier(.2,.8,.2,1)}
+.animations-on .result-entrance{animation:dj-result-entry .5s ease-out}
+@keyframes dj-count-pulse{from{transform:scale(1.25);opacity:.7}to{transform:scale(1);opacity:1}}
+@keyframes dj-result-entry{from{opacity:0;transform:scale(.97)}to{opacity:1;transform:scale(1)}}
+@media(prefers-reduced-motion:reduce){.animations-on .count-pulse,.animations-on .result-entrance{animation:none}}
+.guest-page{min-height:100svh;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 0,#3a1c37,#0b0910 70%)}
+.guest-card{width:min(100%,720px);padding:24px;border:1px solid #ffffff20;background:#17121c;border-radius:24px;display:grid;justify-items:center;gap:16px;text-align:center}
+.guest-logo{width:84px;height:84px;object-fit:contain}
+.shared-photo{width:100%;border-radius:12px;object-fit:contain}
+.guest-download{text-decoration:none;display:inline-flex;justify-content:center;padding:14px 20px;border-radius:12px;font-weight:800;background:#c82970;color:#fff}
+.slideshow-page{margin:0;padding:0;overflow:hidden;background:#050306}
+.slideshow-screen{position:relative;display:grid;place-items:center;width:100vw;height:100svh;background:#050306}
+#slide-image{width:100%;height:100%;object-fit:contain}
+.slide-empty{text-align:center;padding:24px}
+.slide-empty img{width:140px;height:140px;object-fit:contain}
+.slide-caption{position:absolute;bottom:18px;left:18px;background:#100b13cb;color:#f0c992;padding:10px 18px;border-radius:12px;font-weight:700}
+#slide-fullscreen{position:absolute;top:15px;right:15px;opacity:.35}#slide-fullscreen:hover,#slide-fullscreen:focus-visible{opacity:1}
+@media(max-width:480px){.welcome{padding:10px}.welcome h1{font-size:clamp(1.35rem,6vw,2rem)}.welcome #welcome-message{font-size:.8rem}.stats-grid>div{padding:11px}.guest-card{padding:16px}}
+@media screen{#print-area{display:none!important}}
+.welcome .primary,.capture-btn{color:var(--event-text,#fff)}

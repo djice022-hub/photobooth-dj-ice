@@ -1,6 +1,6 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js';
 import {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import {getFirestore,collection,query,orderBy,limit,getDocsFromServer,onSnapshot,doc,setDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import {getFirestore,collection,query,orderBy,limit,getDocsFromServer,onSnapshot,doc,setDoc,deleteDoc,Timestamp} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js?v=pro4';
 const app=initializeApp(firebaseConfig);
 const auth=initializeAuth(app,{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
@@ -30,3 +30,16 @@ export function save(p){
   return setDoc(doc(photos,p.id),{image:p.image,timestamp:p.timestamp,frameUsed:p.frameUsed||'',eventId:p.eventId,eventName:p.eventName,filter:p.filter||'color'});
 }
 export function erase(id){if(!auth.currentUser)return Promise.reject(Error('Connexion requise'));return deleteDoc(doc(photos,id));}
+
+export async function publishShare(id,encrypted){
+  if(!auth.currentUser)throw Error('Connexion requise');
+  await setDoc(doc(db,'photoShares',id),{ciphertext:encrypted.ciphertext,iv:encrypted.iv,expiresAt:Timestamp.fromMillis(Date.now()+15*60*1000)});
+}
+export async function revokeShares(){
+  if(!auth.currentUser)throw Error('Connexion requise');
+  const col=collection(db,'photoShares');
+  let count=0;
+  while(true){const snap=await getDocsFromServer(query(col,limit(100)));if(snap.empty)return count;
+    for(const d of snap.docs){await deleteDoc(d.ref);count++;}
+  }
+}
