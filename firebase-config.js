@@ -1,5 +1,5 @@
 export const firebaseConfig = {
-      apiKey: "AIzaSyAY9K0dGnFDUSHV3W7G5l6X_XrlXub5scs",
+      apiKey: "AIzaSyAghMGEoYBOUDAy0G3m6AgB3JMIpgJ2x-g",
       authDomain: "photobooth-dj-ice.firebaseapp.com",
       projectId: "photobooth-dj-ice",
       storageBucket: "photobooth-dj-ice.firebasestorage.app",

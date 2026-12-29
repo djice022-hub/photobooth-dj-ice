@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DJ ICE — Test de connexion</title><link rel="stylesheet" href="booth.css?v=pro3"></head>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DJ ICE — Test de connexion</title><link rel="stylesheet" href="booth.css?v=pro4"></head>
 <body><main style="width:min(670px,calc(100% - 32px));margin:48px auto;background:#15131b;padding:24px;border-radius:20px">
 <h1>Test de connexion Google</h1>
 <p>Ce test n’ouvre pas la galerie et ne modifie aucune photo ni aucun réglage local. Il vérifie uniquement l’authentification.</p>
@@ -14,7 +14,7 @@ function detail(e){
  const msg=(typeof e?.message==='string'?e.message:typeof e==='string'?e:'').replace(/https?:\/\/[^\s]+/g,'[adresse]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[e-mail]').replace(/[A-Za-z0-9_-]{32,}/g,'[identifiant]').slice(0,220);
  return code+' : '+msg;
 }
-try{module=await import('./booth-cloud.js?v=pro3');await module.ready();status.textContent='Module chargé. Le bouton doit ouvrir une fenêtre Google.';button.disabled=false;}
+try{module=await import('./booth-cloud.js?v=pro4');await module.ready();status.textContent='Module chargé. Le bouton doit ouvrir une fenêtre Google.';button.disabled=false;}
 catch(e){status.textContent='Échec au chargement : '+detail(e);console.warn('DJ ICE diagnostic : chargement',detail(e));}
 button.onclick=async()=>{
  button.disabled=true;status.textContent='Ouverture de Google…';

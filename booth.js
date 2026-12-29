@@ -267,7 +267,7 @@
     unlocked=true;$('lock-panel').hidden=true;$('admin-content').hidden=false;$('lock-form').reset();amsg('Administration déverrouillée.');galleryShown=48;refreshAdmin();showTab('gallery');if(cloudSession)startCloudWatch();else if(online())prepareCloud();updateCapture();
   }
   function cloudError(e,stage='connexion'){
-    const code=typeof e?.code==='string'&&/^[a-z0-9_/-]{1,80}$/i.test(e.code)?e.code:(stage==='module'?'chargement-module':(typeof e?.name==='string'&&/^[A-Za-z]+Error$/.test(e.name)?e.name:'erreur-connexion'));
+    const code=typeof e?.code==='string'&&/^[a-z0-9_/.\-]{1,100}$/i.test(e.code)?e.code:(stage==='module'?'chargement-module':(typeof e?.name==='string'&&/^[A-Za-z]+Error$/.test(e.name)?e.name:'erreur-connexion'));
     const messages={
       'auth/popup-blocked':'Le navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site, puis réessayez.',
       'auth/popup-closed-by-user':'La fenêtre Google a été fermée. Réessayez en laissant la fenêtre ouverte.',
@@ -278,6 +278,7 @@
       'auth/web-storage-unsupported':'Le navigateur bloque le stockage nécessaire à Google. Ouvrez le site dans Chrome ou Edge, hors navigation privée.',
       'auth/operation-not-supported-in-this-environment':'Ouvrez directement le site dans Chrome ou Edge plutôt que dans une application intégrée.',
       'auth/invalid-api-key':'La configuration Firebase du site doit être vérifiée.',
+      'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'La clé Firebase est refusée par Google. Vérifiez la clé et sa configuration dans Google Cloud.',
       'auth/invalid-credential':'Identifiants refusés. Vérifiez le compte utilisé.',
       'auth/user-disabled':'Ce compte est désactivé.',
       'auth/internal-error':'Google n’a pas pu démarrer la connexion. Réessayez dans Chrome ou Edge.',
@@ -298,7 +299,7 @@
     cloudLoadFailed=false;
     cloudPreparing=(async()=>{
       try{
-        const module=await import('./booth-cloud.js?v=pro3');
+        const module=await import('./booth-cloud.js?v=pro4');
         await module.ready();
         cloud=module;
         return true;
@@ -399,7 +400,7 @@
       if(!localCredential)msg('Première utilisation : créez votre code administrateur dans Administration.');
       else msg('Touchez « Activer la caméra » pour commencer.');
     }catch(e){$('enable-camera').disabled=true;$('admin-open').disabled=true;msg('Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.');}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro3').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro4').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>msg('Le Photobooth n’a pas pu démarrer.'));
 })();
