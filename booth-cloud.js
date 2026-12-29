@@ -1,11 +1,16 @@
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js';
-import {getAuth,setPersistence,inMemoryPersistence,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
+import {initializeAuth,inMemoryPersistence,browserPopupRedirectResolver,GoogleAuthProvider,signInWithPopup,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js';
 import {getFirestore,collection,query,orderBy,limit,getDocsFromServer,onSnapshot,doc,setDoc,deleteDoc} from 'https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js';
 import {firebaseConfig} from './firebase-config.js';
-const app=initializeApp(firebaseConfig), auth=getAuth(app), db=getFirestore(app), photos=collection(db,'photos');
+const app=initializeApp(firebaseConfig);
+const auth=initializeAuth(app,{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver});
+const db=getFirestore(app),photos=collection(db,'photos');
+const provider=new GoogleAuthProvider();
+provider.setCustomParameters({prompt:'select_account'});
+export async function ready(){await auth.authStateReady();}
 export async function connect(method,email,password){
-  await setPersistence(auth,inMemoryPersistence);
-  if(method==='google')await signInWithPopup(auth,new GoogleAuthProvider());
+  // Invoke the popup as the first operation of the actual user click.
+  if(method==='google')await signInWithPopup(auth,provider);
   else await signInWithEmailAndPassword(auth,email,password);
   try{await getDocsFromServer(query(photos,limit(1)));}
   catch(e){await signOut(auth);throw e;}

@@ -7,7 +7,7 @@
   const FILTERS={color:{label:'Couleur',css:'none'},mono:{label:'Noir et blanc',css:'grayscale(1)'},sepia:{label:'Sépia',css:'sepia(.9)'}};
   const DEFAULTS={countdown:3,preview:15,mirror:true,flash:true,cameraId:''};
   let db, prefs={...DEFAULTS}, events=[], activeEvent=null, customFrames=[], localPhotos=[], cloudPhotos=[], selectedFrame=null, filter='color', activeStream=null, cameraGeneration=0;
-  let state='idle',captureTimer=null,returnTimer=null,currentPhoto=null,adminOpen=false,unlocked=false,localCredential=null,cloud=null,cloudSession=false,cloudUnsub=null,syncBusy=false,syncAgain=false,cloudWatchError=false,failedLogins=0,nextAttempt=0,adminEpoch=0, galleryShown=48;
+  let state='idle',captureTimer=null,returnTimer=null,currentPhoto=null,adminOpen=false,unlocked=false,localCredential=null,cloud=null,cloudPreparing=null,cloudBusy=false,cloudLoadFailed=false,cloudSession=false,cloudUnsub=null,syncBusy=false,syncAgain=false,cloudWatchError=false,failedLogins=0,nextAttempt=0,adminEpoch=0, galleryShown=48;
   const online=()=>navigator.onLine!==false;
   const msg=s=>$('notice').textContent=s;
   const amsg=s=>$('admin-message').textContent=s;
@@ -250,7 +250,7 @@
   }
   function hydratePrefs(){$('setting-countdown').value=prefs.countdown;$('setting-preview').value=prefs.preview;$('setting-mirror').value=String(prefs.mirror);$('setting-flash').checked=prefs.flash;$('camera-select').value=prefs.cameraId;refreshCameras();}
   function refreshAdmin(){if(!isAdmin())return;renderGallery();renderEventList();renderCustomFrames();hydratePrefs();updateCloudUI();}
-  function showTab(name){if(!isAdmin())return;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+name);if(name==='gallery')renderGallery();}
+  function showTab(name){if(!isAdmin())return;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+name);if(name==='gallery')renderGallery();if(name==='sync'&&!cloudSession&&online())prepareCloud();}
   function openAdmin(){
     if(['countdown','saving'].includes(state))return;
     if(state==='result'&&currentPhoto?.saved)resetResult();
@@ -264,18 +264,60 @@
     adminOpen=false;unlocked=false;adminEpoch++; $('admin-content').hidden=true;$('lock-panel').hidden=false;$('lock-form').reset();$('change-code-form').reset();$('email-login').reset();$('gallery-grid').replaceChildren();$('custom-frame-list').replaceChildren();$('event-list').replaceChildren();$('print-photo').removeAttribute('src');$('print-area').hidden=true;amsg('');stopCloudWatch();closeDialog('admin-dialog');updateCapture();
   }
   function revealAdmin(){
-    unlocked=true;$('lock-panel').hidden=true;$('admin-content').hidden=false;$('lock-form').reset();amsg('Administration déverrouillée.');galleryShown=48;refreshAdmin();showTab('gallery');if(cloudSession)startCloudWatch();updateCapture();
+    unlocked=true;$('lock-panel').hidden=true;$('admin-content').hidden=false;$('lock-form').reset();amsg('Administration déverrouillée.');galleryShown=48;refreshAdmin();showTab('gallery');if(cloudSession)startCloudWatch();else if(online())prepareCloud();updateCapture();
+  }
+  function cloudError(e){
+    const code=typeof e?.code==='string'&&/^[a-z0-9_/-]{1,80}$/i.test(e.code)?e.code:'chargement-module';
+    const messages={
+      'auth/popup-blocked':'Le navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site, puis réessayez.',
+      'auth/popup-closed-by-user':'La fenêtre Google a été fermée. Réessayez en laissant la fenêtre ouverte.',
+      'auth/cancelled-popup-request':'Une autre fenêtre Google est déjà ouverte. Fermez-la puis réessayez.',
+      'auth/unauthorized-domain':'Le domaine du site n’est pas encore autorisé par Firebase. Rechargez la page et réessayez.',
+      'auth/operation-not-allowed':'La connexion Google n’est pas activée côté Firebase.',
+      'auth/network-request-failed':'Firebase est inaccessible. Vérifiez Internet, les bloqueurs de contenu et réessayez.',
+      'auth/web-storage-unsupported':'Le navigateur bloque le stockage nécessaire à Google. Ouvrez le site dans Chrome ou Edge, hors navigation privée.',
+      'auth/operation-not-supported-in-this-environment':'Ouvrez directement le site dans Chrome ou Edge plutôt que dans une application intégrée.',
+      'auth/invalid-api-key':'La configuration Firebase du site doit être vérifiée.',
+      'auth/invalid-credential':'Identifiants refusés. Vérifiez le compte utilisé.',
+      'auth/user-disabled':'Ce compte est désactivé.',
+      'auth/internal-error':'Google n’a pas pu démarrer la connexion. Réessayez dans Chrome ou Edge.',
+      'permission-denied':'Ce compte n’a pas accès à la galerie DJ ICE. Sélectionnez votre compte Google administrateur.',
+      'unavailable':'La connexion à la galerie est momentanément indisponible.',
+      'chargement-module':'Impossible de charger le service de connexion Google. Vérifiez Internet ou les bloqueurs de contenu, puis rechargez le site.'
+    };
+    return (messages[code]||'Connexion impossible. Réessayez avec le compte administrateur dans Chrome ou Edge.')+' (Code : '+code+')';
+  }
+  async function prepareCloud(){
+    if(cloud||cloudSession||!online())return !!cloud;
+    if(cloudPreparing)return cloudPreparing;
+    cloudLoadFailed=false;
+    cloudPreparing=(async()=>{
+      try{
+        const module=await import('./booth-cloud.js?v=pro2');
+        await module.ready();
+        cloud=module;
+        return true;
+      }catch(e){cloudLoadFailed=true;console.warn('DJ ICE: chargement de la connexion',e?.code||e?.name||'inconnu');if(isAdmin()&&!$('tab-sync').hidden)amsg(cloudError(e));return false;}
+      finally{cloudPreparing=null;updateCloudUI();}
+    })();
+    updateCloudUI();return cloudPreparing;
   }
   async function connectCloud(method,email,password){
     ensureAdmin();if(!online()){amsg('Connexion Internet nécessaire pour ouvrir la sauvegarde en ligne.');return;}
-    const session=adminEpoch;$('google-login').disabled=true;amsg('Connexion sécurisée…');
+    if(cloudBusy)return;
+    if(!cloud){
+      const ready=await prepareCloud();
+      if(ready&&isAdmin())amsg('Connexion prête : cliquez de nouveau sur le bouton pour ouvrir Google.');
+      return;
+    }
+    const session=adminEpoch;cloudBusy=true;updateCloudUI();amsg('Connexion sécurisée… choisissez votre compte dans la fenêtre Google.');
     try{
-      cloud=await import('./booth-cloud.js?v=pro1');
+      // Do not await any network or SDK setup before opening Google's popup.
       await cloud.connect(method,email,password);
       if(session!==adminEpoch||!isAdmin()){await cloud.disconnect();return;}
       cloudSession=true;cloudWatchError=false;amsg('Sauvegarde en ligne connectée. Les photos locales seront synchronisées.');updateCloudUI();updateHeader();startCloudWatch();syncPending();
-    }catch(e){cloudSession=false;if(cloud)await cloud.disconnect().catch(()=>{});amsg(e?.code==='permission-denied'?'Ce compte n’a pas accès à la galerie DJ ICE.':'Connexion impossible. Vérifiez votre compte, la connexion et l’activation Firebase.');updateCloudUI();updateHeader();}
-    finally{$('google-login').disabled=false;$('cloud-password').value='';}
+    }catch(e){cloudSession=false;if(cloud)await cloud.disconnect().catch(()=>{});if(isAdmin()){console.warn('DJ ICE: connexion',e?.code||e?.name||'inconnu');amsg(cloudError(e));}updateCloudUI();updateHeader();}
+    finally{cloudBusy=false;updateCloudUI();$('cloud-password').value='';}
   }
   function stopCloudWatch(){if(cloudUnsub){cloudUnsub();cloudUnsub=null;}cloudPhotos=[];}
   function startCloudWatch(){
@@ -283,8 +325,11 @@
     stopCloudWatch();cloudUnsub=cloud.watch(photos=>{if(!isAdmin())return;cloudPhotos=photos.filter(p=>isImage(p.image)&&typeof p.id==='string'&&Number.isFinite(p.timestamp));cloudWatchError=false;renderGallery();updateCloudUI();},()=>{cloudWatchError=true;updateCloudUI();amsg('Le chargement des photos en ligne a échoué. Les photos locales restent accessibles.');});
   }
   function updateCloudUI(){
-    if(!isAdmin())return;$('cloud-state').textContent=cloudSession?(cloudWatchError?'Connecté — galerie distante indisponible':online()?'Compte connecté — sauvegarde active':'Compte connecté — attente d’Internet'):'Non connecté : les photos restent sur cette borne.';
-    $('google-login').hidden=cloudSession;$('email-login-wrap').hidden=cloudSession;$('cloud-logout').hidden=!cloudSession;$('cloud-sync').hidden=!cloudSession;
+    if(!isAdmin())return;
+    $('cloud-state').textContent=cloudSession?(cloudWatchError?'Connecté — galerie distante indisponible':online()?'Compte connecté — sauvegarde active':'Compte connecté — attente d’Internet'):(cloudPreparing?'Préparation de la connexion sécurisée…':cloud?'Connexion Google prête. Les photos restent sur cette borne jusqu’à la connexion.':cloudLoadFailed?'Chargement de Firebase impossible : les photos restent sur cette borne.':'Non connecté : les photos restent sur cette borne.');
+    const google=$('google-login');google.hidden=cloudSession;google.disabled=cloudBusy||!!cloudPreparing;
+    google.textContent=cloudBusy?'Connexion en cours…':cloudPreparing?'Préparation de Google…':cloudLoadFailed?'Réessayer le chargement':'Connexion Google';
+    $('email-login-wrap').hidden=cloudSession;$('cloud-logout').hidden=!cloudSession;$('cloud-sync').hidden=!cloudSession;
   }
   async function syncPending(){
     if(!cloudSession||!cloud||!online())return;if(syncBusy){syncAgain=true;return;}syncBusy=true;syncAgain=false;
@@ -333,7 +378,7 @@
     bindForm('change-code-form',async()=>{ensureAdmin();const v=$('new-code').value;if(v.length<6||v!==$('new-code-confirm').value){amsg('Les codes doivent être identiques.');return;}await setCode(v);$('change-code-form').reset();amsg('Code modifié.');});
     $('google-login').onclick=()=>connectCloud('google');bindForm('email-login',()=>connectCloud('email',$('cloud-email').value,$('cloud-password').value));
     $('cloud-logout').onclick=()=>{ensureAdmin();disconnectCloud();};$('cloud-sync').onclick=()=>{ensureAdmin();syncPending();startCloudWatch();};
-    window.addEventListener('online',()=>{updateHeader();updateCloudUI();if(cloudSession)syncPending();});
+    window.addEventListener('online',()=>{updateHeader();updateCloudUI();if(cloudSession)syncPending();else if(isAdmin())prepareCloud();});
     window.addEventListener('offline',()=>{updateHeader();updateCloudUI();});
     document.addEventListener('keydown',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)&&state==='ready'){e.preventDefault();startCountdown();}});
     $('webcam').addEventListener('loadeddata',updateCapture);
@@ -349,7 +394,7 @@
       if(!localCredential)msg('Première utilisation : créez votre code administrateur dans Administration.');
       else msg('Touchez « Activer la caméra » pour commencer.');
     }catch(e){$('enable-camera').disabled=true;$('admin-open').disabled=true;msg('Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.');}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro1').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro2').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>msg('Le Photobooth n’a pas pu démarrer.'));
 })();
