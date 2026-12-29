@@ -60,3 +60,22 @@ input[type=range]{accent-color:#f22c80;width:100%}
 
 /* Keep the local photo counter legible and management reachable in kiosk mode. */
 .session-summary #capture-mode,.session-summary #photo-count{display:block}
+
+/* Cadre personnalisé et contrôle de la borne */
+.maker-preview{width:100%;max-width:680px;margin:6px auto 0;aspect-ratio:16/9;border:1px solid var(--line);border-radius:11px;overflow:hidden;background-color:#25232d;background-image:conic-gradient(#383541 25%,#25232d 0 50%,#383541 0 75%,#25232d 0);background-size:28px 28px}
+.maker-preview canvas{display:block;width:100%;height:100%;object-fit:contain}
+.diagnostic-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.diagnostic-card{display:grid;align-content:start;gap:6px;padding:16px;border-radius:12px;background:#1b1721;border:1px solid var(--line);overflow-wrap:anywhere}
+.diagnostic-card>span{font-size:.82rem;color:var(--muted)}
+.diagnostic-card strong{font-size:1.04rem;color:#f0c992}
+.diagnostic-card strong[data-status=ok]{color:#73e3ac}
+.diagnostic-card strong[data-status=warn]{color:#f3c27b}
+.diagnostic-card strong[data-status=bad]{color:#ffa3a3}
+.diagnostic-card small{color:var(--muted);font-size:.8rem}
+@media(max-width:520px){.diagnostic-grid{grid-template-columns:1fr}}
+@media print{
+ html,body{margin:0!important;padding:0!important;min-height:0!important;width:auto!important;height:auto!important;overflow:visible!important}
+ #print-area{display:block!important;box-sizing:border-box!important;margin:0!important;padding:0!important;overflow:hidden!important;break-inside:avoid}
+ #print-area[hidden]{display:none!important}
+ #print-area img{display:block!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;object-fit:contain!important}
+}

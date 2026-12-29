@@ -43,3 +43,10 @@ export async function revokeShares(){
     for(const d of snap.docs){await deleteDoc(d.ref);count++;}
   }
 }
+
+// Read-only diagnostic. The private gallery rules remain unchanged.
+export async function checkConnection(){
+  if(!auth.currentUser)throw Error('Connexion requise');
+  await getDocsFromServer(query(photos,limit(1)));
+  return true;
+}

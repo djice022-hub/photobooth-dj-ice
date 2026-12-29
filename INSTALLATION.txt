@@ -22,3 +22,7 @@ DJ ICE — PHOTOBOOTH PRO
 18. Partage QR facultatif : voir activation-qr.txt. Activation Firebase manuelle nécessaire. Aucune galerie publique ; partage d'un JPEG chiffré sur demande, valable 15 minutes.
 
 19. En cas d’erreur caméra, fermer les autres onglets ou applications utilisant la webcam, vérifier les permissions du navigateur et de Windows, et choisir Caméra par défaut dans les réglages. Ne pas effacer les données du navigateur.
+
+20. Cadres > Créer un cadre : choisir un style, les couleurs, l’épaisseur, le texte et éventuellement le logo de l’événement. Enregistrer pour ajouter à la borne, ou télécharger le PNG transparent. Aucun cadre d’origine n’est modifié.
+21. Réglages : format d’impression par défaut (10 × 15 cm paysage, 10 × 10 cm, 5 × 15 cm, ou deux bandes 5 × 15 cm sur un papier 10 × 15 cm). La galerie propose un format ponctuel. Sélectionner le papier correspondant et une échelle de 100 % dans le dialogue d’impression, si l’imprimante le permet. Les nouvelles séances multiples conservent une bande supplémentaire localement ; les anciennes photos et les JPEG récupérés en ligne peuvent être répétés en bande. L’export ZIP inclut les bandes locales. La sauvegarde Firebase de la photo principale demeure inchangée.
+22. Diagnostic : tester stockage, réseau, accès en lecture Firebase, cache local et état de la caméra. Le test caméra démarre et referme un flux temporaire si nécessaire, sans enregistrer de photo. Le test d’impression utilise uniquement une page de contrôle.
