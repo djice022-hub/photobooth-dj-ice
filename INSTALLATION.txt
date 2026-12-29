@@ -1,0 +1,14 @@
+DJ ICE — PHOTOBOOTH PRO
+======================
+1. Ouvrir le site HTTPS dans Chrome ou Edge, en ligne, et laisser charger les cadres.
+2. Administration : créer un code local de 6 caractères minimum. Ne pas le communiquer aux invités.
+3. Événements : créer et activer une soirée.
+4. Réglages : choisir la caméra, le compte à rebours, le flash, le délai de retour.
+5. Pour sauvegarder en ligne, ouvrir Administration > Synchronisation et se connecter avec le compte Firebase autorisé.
+6. Fermer l'administration, activer la caméra, autoriser son utilisation et essayer une photo avant l'événement.
+7. La galerie privée permet les exports ZIP, impressions et suppressions individuelles.
+8. En l'absence de réseau, les photos restent stockées localement. À la reconnexion, se connecter à la synchronisation pour envoyer les photos en attente. L'application doit avoir été chargée auparavant en ligne.
+9. Les réglages, cadres ajoutés et code local sont spécifiques au navigateur. Les photos sauvegardées dans Firebase sont accessibles via un compte autorisé. Les anciennes photos sont classées dans « Anciennes photos ».
+10. Avant chaque événement, vérifier la caméra, le stockage libre et l'imprimante. Exporter le ZIP à la fin. Ne pas effacer les données du navigateur avant une sauvegarde.
+11. Le code local protège l'interface, pas les fichiers contre un accès technique à l'appareil. Ne pas laisser un navigateur déverrouillé sans surveillance. Déconnecter la sauvegarde et verrouiller la borne après utilisation.
+12. Firebase : les règles doivent être protégées indépendamment de ce code. Ne jamais autoriser publiquement read/write sur la collection photos. Autoriser uniquement l'identité authentifiée de l'administrateur. L'authentification doit être activée dans la console et le domaine GitHub Pages autorisé.
