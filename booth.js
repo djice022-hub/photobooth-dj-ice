@@ -2,7 +2,7 @@
 (()=>{
   const $=id=>document.getElementById(id);
   const DB_NAME='djice-photobooth-pro',DB_VERSION=1, LEGACY='legacy', MAX_JPEG=650000;
-  const BUILT_IN_NAMES=['Art déco or et bleu','Soirée tropicale','Fête multicolore','Bonne retraite','Anniversaire néon','Départ en retraite','Mariage végétal','Noël argenté','Noël traditionnel','Anniversaire ballons','Anniversaire festif','Mariage floral','Anniversaire or','Anniversaire tropical','Anniversaire violet','Disco argenté','Mariage blanc et or','Baptême pastel','Nouvel An étincelant','Anniversaire pop','DJ ICE néon'];
+  const BUILT_IN_NAMES=['Art déco or et bleu','Soirée tropicale','Fête multicolore','Bonne retraite','Anniversaire néon','Départ en retraite','Mariage végétal','Noël argenté','Noël traditionnel','Anniversaire ballons','Anniversaire festif','Mariage floral','Anniversaire or','Anniversaire tropical','Anniversaire violet'];
   const BUILTIN=BUILT_IN_NAMES.map((name,i)=>({id:'cadre'+(i+1),name,src:'frames/cadre'+(i+1)+'.png',builtin:true}));
   const FILTERS={color:{label:'Couleur',css:'none'},mono:{label:'Noir et blanc',css:'grayscale(1)'},sepia:{label:'Sépia',css:'sepia(.9)'}};
   const DEFAULTS={countdown:3,preview:15,mirror:true,flash:true,cameraId:''};
@@ -400,7 +400,7 @@
       if(!localCredential)msg('Première utilisation : créez votre code administrateur dans Administration.');
       else msg('Touchez « Activer la caméra » pour commencer.');
     }catch(e){$('enable-camera').disabled=true;$('admin-open').disabled=true;msg('Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.');}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro5').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro6').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>msg('Le Photobooth n’a pas pu démarrer.'));
 })();
