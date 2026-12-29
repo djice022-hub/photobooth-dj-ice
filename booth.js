@@ -138,8 +138,10 @@
     document.body.classList.toggle('kiosk-mode',prefs.kiosk&&!!localCredential);
     document.body.classList.toggle('animations-on',prefs.animations);
     $('kiosk-unlock').hidden=!(prefs.kiosk&&localCredential);
-    $('admin-open').hidden=!!(prefs.kiosk&&localCredential);
-    $('fullscreen').hidden=!!(prefs.kiosk&&localCredential);
+    // Keep an unmistakable, PIN-protected route to management, even in kiosk mode.
+    $('admin-open').hidden=false;
+    $('fullscreen').hidden=false;
+    $('admin-open').textContent=prefs.kiosk&&localCredential?'🔒 Administration':'⚙ Administration';
     updateShareButton();
   }
   function updateShareButton(){$('share-current').hidden=!(state==='result'&&currentPhoto?.saved&&prefs.share&&cloudSession&&online());}
@@ -160,22 +162,53 @@
       for(const [i,d] of devices.entries())sel.append(new Option(d.label||'Caméra '+(i+1),d.deviceId));if([...sel.options].some(o=>o.value===prefs.cameraId))sel.value=prefs.cameraId;
     }catch{}
   }
+  function cameraErrorMessage(error){
+    const code=error?.name||'';
+    const descriptions={
+      NotAllowedError:'Autorisez la caméra dans les paramètres du navigateur (ou de Windows), puis réessayez.',
+      PermissionDeniedError:'Autorisez la caméra dans les paramètres du navigateur, puis réessayez.',
+      NotFoundError:'Aucune caméra détectée. Branchez votre webcam ou vérifiez qu’elle est activée.',
+      DevicesNotFoundError:'Aucune caméra détectée. Vérifiez le branchement de votre webcam.',
+      NotReadableError:'La caméra est inaccessible ou déjà utilisée. Fermez les autres applications ou onglets utilisant la caméra, puis réessayez.',
+      TrackStartError:'La caméra est inaccessible. Fermez les autres applications qui l’utilisent.',
+      OverconstrainedError:'La caméra sélectionnée ne prend pas en charge les réglages demandés. Choisissez « Caméra par défaut » dans Administration > Réglages.',
+      AbortError:'Le démarrage de la caméra a été interrompu. Fermez les autres applications utilisant la caméra et réessayez.',
+      SecurityError:'Le navigateur bloque la caméra. Vérifiez l’autorisation du site et de Windows.',
+      NotSupportedError:'La lecture vidéo est indisponible sur ce navigateur. Essayez Chrome ou Edge.'
+    };
+    return descriptions[code]||'Impossible de démarrer la caméra. Vérifiez son branchement et choisissez « Caméra par défaut » dans Administration > Réglages.';
+  }
+  async function acquireCamera(gen){
+    const media=navigator.mediaDevices,hd={width:{ideal:1920},height:{ideal:1080}},standard={width:{ideal:1280},height:{ideal:720}};
+    const selected=prefs.cameraId;
+    const variants=selected?[{...hd,deviceId:{exact:selected}},{...standard,deviceId:{exact:selected}},standard,true]:[hd,standard,true];
+    const retry=new Set(['OverconstrainedError','ConstraintNotSatisfiedError','NotFoundError','DevicesNotFoundError','NotReadableError','TrackStartError','AbortError']);
+    let last;
+    for(let i=0;i<variants.length;i++){
+      if(gen!==cameraGeneration)throw new DOMException('Démarrage remplacé','AbortError');
+      try{
+        const stream=await media.getUserMedia({video:variants[i],audio:false});
+        if(gen!==cameraGeneration){stream.getTracks().forEach(t=>t.stop());throw new DOMException('Démarrage remplacé','AbortError');}
+        return {stream,fallback:!!selected&&i>=2};
+      }catch(e){last=e;if(gen!==cameraGeneration||!retry.has(e?.name)||i===variants.length-1)throw e;await wait(180);}
+    }
+    throw last||new DOMException('Caméra indisponible','NotFoundError');
+  }
   async function initCamera(){
     if(!db){msg('Stockage local indisponible. Rechargez la page.');return;}
     if(!localCredential){openAdmin();amsg('Créez d’abord votre code administrateur avant la première photo.');return;}
     if(!navigator.mediaDevices?.getUserMedia){msg('Caméra indisponible sur ce navigateur.');return;}
-    const gen=++cameraGeneration;stopCamera();setState('starting');$('enable-camera').disabled=true;$('camera-message').textContent='Connexion à la caméra…';
+    const gen=++cameraGeneration,hadCamera=!!activeStream;stopCamera();setState('starting');$('enable-camera').disabled=true;$('camera-message').textContent='Connexion à la caméra…';
     try{
-      const video={width:{ideal:1920},height:{ideal:1080}};
-      if(prefs.cameraId)video.deviceId={exact:prefs.cameraId};
-      let stream;try{stream=await navigator.mediaDevices.getUserMedia({video,audio:false});}catch(e){if(!prefs.cameraId||!['OverconstrainedError','NotFoundError'].includes(e.name))throw e;stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1920},height:{ideal:1080}},audio:false});}
+      if(hadCamera)await wait(250);
+      const {stream,fallback}=await acquireCamera(gen);
       if(gen!==cameraGeneration){stream.getTracks().forEach(t=>t.stop());return;}
       activeStream=stream;const cam=$('webcam');cam.srcObject=stream;cam.hidden=false;cam.style.transform=prefs.mirror?'scaleX(-1)':'';await cam.play();
       if(gen!==cameraGeneration)return;
       $('welcome').hidden=true;$('camera-tag').hidden=false;$('frame').hidden=!selectedFrame||eventOptions().mode!==1;
       for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(activeStream!==stream)return;stopCamera();$('camera-tag').hidden=true;$('frame').hidden=true;cam.hidden=true;$('camera-message').textContent='La caméra a été déconnectée. Réactivez-la.';if(state==='saving'||state==='result')return;clearSequence();$('welcome').hidden=false;setState('idle');msg('Caméra déconnectée.');});
-      setState('ready');msg('Choisissez votre cadre et prenez la pose.');refreshCameras();
-    }catch(e){if(gen!==cameraGeneration)return;stopCamera();$('webcam').hidden=true;$('frame').hidden=true;$('welcome').hidden=false;setState('idle');$('camera-message').textContent=e.name==='NotAllowedError'?'Autorisez la caméra dans votre navigateur, puis réessayez.':'Impossible de démarrer la caméra. Vérifiez qu’elle est branchée.';msg('Caméra non activée.');}
+      setState('ready');$('camera-message').textContent='';msg(fallback?'Caméra par défaut utilisée. Choisissez votre cadre et prenez la pose.':'Choisissez votre cadre et prenez la pose.');refreshCameras();
+    }catch(e){if(gen!==cameraGeneration)return;stopCamera();$('webcam').hidden=true;$('frame').hidden=true;$('welcome').hidden=false;setState('idle');$('camera-message').textContent=cameraErrorMessage(e);msg('Caméra non activée'+(e?.name&&/^[A-Za-z]+Error$/.test(e.name)?' · '+e.name:'')+'.');refreshCameras();}
     finally{if(gen===cameraGeneration)$('enable-camera').disabled=false;}
   }
   function resetResult(){
@@ -685,7 +718,7 @@
       if(!localCredential)msg('Première utilisation : créez votre code administrateur dans Administration.');
       else msg('Touchez « Activer la caméra » pour commencer.');
     }catch(e){$('enable-camera').disabled=true;$('admin-open').disabled=true;msg('Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.');}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro8').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro9').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>msg('Le Photobooth n’a pas pu démarrer.'));
 })();

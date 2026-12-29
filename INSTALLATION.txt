@@ -17,6 +17,8 @@ DJ ICE — PHOTOBOOTH PRO
 14. Cadres : cocher ceux à proposer aux invités pour l’événement actif, puis enregistrer. Masquer ne supprime aucun cadre. Ces réglages restent locaux à cette borne.
 
 15. Événements : accueil personnalisable (titre, texte, couleur, fond, logo). Mode GIF : six images rapides, GIF local et photo JPEG sauvegardée en ligne. Export ZIP inclut les GIF locaux.
-16. Réglages : sons et animations, impression via la fenêtre navigateur, mode borne, diaporama local sur le deuxième écran, export/import JSON des réglages. Le mode borne ne verrouille pas le système ; appui long 3 s sur le logo ou Ctrl+Alt+A pour accéder au code.
+16. Réglages : sons et animations, impression via la fenêtre navigateur, mode borne, diaporama local sur le deuxième écran, export/import JSON des réglages. Le mode borne ne verrouille pas le système ; le bouton Administration et le plein écran restent visibles. Le code administrateur reste requis.
 17. Statistiques : total par événement, sauvegardes, GIF et cadres utilisés.
 18. Partage QR facultatif : voir activation-qr.txt. Activation Firebase manuelle nécessaire. Aucune galerie publique ; partage d'un JPEG chiffré sur demande, valable 15 minutes.
+
+19. En cas d’erreur caméra, fermer les autres onglets ou applications utilisant la webcam, vérifier les permissions du navigateur et de Windows, et choisir Caméra par défaut dans les réglages. Ne pas effacer les données du navigateur.

@@ -57,3 +57,6 @@ input[type=range]{accent-color:#f22c80;width:100%}
 @media(max-width:480px){.welcome{padding:10px}.welcome h1{font-size:clamp(1.35rem,6vw,2rem)}.welcome #welcome-message{font-size:.8rem}.stats-grid>div{padding:11px}.guest-card{padding:16px}}
 @media screen{#print-area{display:none!important}}
 .welcome .primary,.capture-btn{color:var(--event-text,#fff)}
+
+/* Keep the local photo counter legible and management reachable in kiosk mode. */
+.session-summary #capture-mode,.session-summary #photo-count{display:block}
