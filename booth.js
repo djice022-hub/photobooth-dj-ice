@@ -266,8 +266,8 @@
   function revealAdmin(){
     unlocked=true;$('lock-panel').hidden=true;$('admin-content').hidden=false;$('lock-form').reset();amsg('Administration déverrouillée.');galleryShown=48;refreshAdmin();showTab('gallery');if(cloudSession)startCloudWatch();else if(online())prepareCloud();updateCapture();
   }
-  function cloudError(e){
-    const code=typeof e?.code==='string'&&/^[a-z0-9_/-]{1,80}$/i.test(e.code)?e.code:'chargement-module';
+  function cloudError(e,stage='connexion'){
+    const code=typeof e?.code==='string'&&/^[a-z0-9_/-]{1,80}$/i.test(e.code)?e.code:(stage==='module'?'chargement-module':(typeof e?.name==='string'&&/^[A-Za-z]+Error$/.test(e.name)?e.name:'erreur-connexion'));
     const messages={
       'auth/popup-blocked':'Le navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site, puis réessayez.',
       'auth/popup-closed-by-user':'La fenêtre Google a été fermée. Réessayez en laissant la fenêtre ouverte.',
@@ -283,9 +283,14 @@
       'auth/internal-error':'Google n’a pas pu démarrer la connexion. Réessayez dans Chrome ou Edge.',
       'permission-denied':'Ce compte n’a pas accès à la galerie DJ ICE. Sélectionnez votre compte Google administrateur.',
       'unavailable':'La connexion à la galerie est momentanément indisponible.',
-      'chargement-module':'Impossible de charger le service de connexion Google. Vérifiez Internet ou les bloqueurs de contenu, puis rechargez le site.'
+      'chargement-module':'Impossible de charger le service de connexion Google. Vérifiez Internet ou les bloqueurs de contenu, puis rechargez le site.',
+      'SecurityError':'Le navigateur refuse l’ouverture de la connexion Google. Ouvrez le site dans un onglet Chrome ou Edge normal.',
+      'TypeError':'Une erreur technique empêche le démarrage de Google.',
+      'erreur-connexion':'Une erreur technique empêche la connexion Google.'
     };
-    return (messages[code]||'Connexion impossible. Réessayez avec le compte administrateur dans Chrome ou Edge.')+' (Code : '+code+')';
+    const raw=typeof e?.message==='string'?e.message:typeof e==='string'?e:'';
+    const details=raw.replace(/https?:\/\/[^\s]+/g,'[adresse]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[e-mail]').replace(/[A-Za-z0-9_-]{32,}/g,'[identifiant]').replace(/[\r\n]+/g,' ').slice(0,200);
+    return (messages[code]||'Connexion impossible. Réessayez avec le compte administrateur dans Chrome ou Edge.')+' (Code : '+code+')'+((code==='TypeError'||code==='SecurityError'||code==='erreur-connexion'||code==='chargement-module')&&details?' — '+details:'');
   }
   async function prepareCloud(){
     if(cloud||cloudSession||!online())return !!cloud;
@@ -293,11 +298,11 @@
     cloudLoadFailed=false;
     cloudPreparing=(async()=>{
       try{
-        const module=await import('./booth-cloud.js?v=pro2');
+        const module=await import('./booth-cloud.js?v=pro3');
         await module.ready();
         cloud=module;
         return true;
-      }catch(e){cloudLoadFailed=true;console.warn('DJ ICE: chargement de la connexion',e?.code||e?.name||'inconnu');if(isAdmin()&&!$('tab-sync').hidden)amsg(cloudError(e));return false;}
+      }catch(e){cloudLoadFailed=true;console.warn('DJ ICE: chargement de la connexion',e?.code||e?.name||'inconnu');if(isAdmin()&&!$('tab-sync').hidden)amsg(cloudError(e,'module'));return false;}
       finally{cloudPreparing=null;updateCloudUI();}
     })();
     updateCloudUI();return cloudPreparing;
@@ -394,7 +399,7 @@
       if(!localCredential)msg('Première utilisation : créez votre code administrateur dans Administration.');
       else msg('Touchez « Activer la caméra » pour commencer.');
     }catch(e){$('enable-camera').disabled=true;$('admin-open').disabled=true;msg('Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.');}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro2').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro3').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>msg('Le Photobooth n’a pas pu démarrer.'));
 })();
