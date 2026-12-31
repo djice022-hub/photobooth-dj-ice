@@ -201,16 +201,16 @@ html.booth-admin .admin-message:not(:empty){border-radius:10px;padding:12px 15px
 html.booth-public .booth-shell{
   width:100%;max-width:none;height:100svh;height:100dvh;
   min-height:340px;padding:clamp(8px,1.1vw,20px);gap:8px;
-  display:grid;grid-template-rows:minmax(0,1fr) auto;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
 }
 html.booth-public .topbar{display:none!important}
 html.booth-public .stage-and-controls{
-  display:grid;grid-template-rows:minmax(0,1fr) auto;
+  display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto;
   gap:10px;min-width:0;min-height:0;width:100%;
 }
 html.booth-public .stage-viewport{
   width:100%;min-width:0;min-height:0;display:grid;place-items:center;
-  container-type:size;
+  container-type:size;justify-self:stretch;
 }
 html.booth-public .stage{
   width:min(100%, max(0px,calc(177.78svh - 210px)));
