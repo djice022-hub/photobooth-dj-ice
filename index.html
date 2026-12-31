@@ -18,18 +18,19 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro13"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro13"></script>
+  <link rel="stylesheet" href="booth.css?v=pro14"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro14"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
   <div id="booth-start-status" role="status">Ouverture du Photobooth…</div>
   <main class="booth-shell">
-    <header class="topbar">
+    <header class="topbar" hidden>
       <div class="brand" id="brand"><img src="logo.png" width="60" height="60" alt="DJ ICE"><div><strong>DJ ICE</strong><span>PHOTOBOOTH</span></div></div>
       <div class="event-label"><span>Votre événement</span><strong id="event-title">Photobooth DJ ICE</strong></div>
-      <div class="top-actions"><span class="connection" id="network-status" role="status">Mode local</span><button type="button" class="icon-btn" id="fullscreen" title="Plein écran" aria-label="Plein écran">⛶</button></div>
+      <div class="top-actions"><span class="connection" id="network-status" role="status">Mode local</span></div>
     </header>
     <div class="stage-and-controls">
+      <div class="stage-viewport">
       <section class="stage" id="stage" aria-label="Aperçu de la photo">
         <video id="webcam" playsinline muted autoplay hidden></video>
         <img id="frame" class="frame-overlay" alt="" hidden>
@@ -45,11 +46,12 @@
         <div class="result-banner" id="result-banner" hidden><strong id="result-title">Super photo !</strong><span id="save-message" role="status">Enregistrement…</span><span id="return-time"></span></div>
         <div class="stage-tag" id="camera-tag" hidden>● Caméra active</div>
       </section>
+      </div>
       <section class="controls" aria-label="Commandes de la borne">
         <div class="selection-group"><button type="button" id="frames-open" class="control-btn"><span aria-hidden="true">▧</span><div>Cadres<small id="selected-frame-name">Sans cadre</small></div></button><button type="button" id="filters-open" class="control-btn"><span aria-hidden="true">◉</span><div>Filtres<small id="selected-filter-name">Couleur</small></div></button></div>
         <button type="button" id="capture" class="capture-btn" disabled><span class="capture-icon" aria-hidden="true">●</span><span id="capture-label">Prendre une photo</span></button>
         <div class="result-actions" id="result-actions" hidden><button type="button" id="retake" class="control-btn">Revenir à la caméra</button><button type="button" id="save-retry" class="control-btn" hidden>Réessayer l’enregistrement</button><button type="button" id="share-current" class="control-btn" hidden>Récupérer par QR code</button><button type="button" id="download-gif" class="control-btn" hidden>Télécharger le GIF</button><button type="button" id="emergency-download" class="control-btn" hidden>Télécharger cette photo</button></div>
-        <button type="button" class="control-btn" id="cancel-sequence" hidden>Annuler la séance</button><div class="session-summary"><span id="capture-mode">Mode classique · 1 photo</span><span id="photo-count">0 photo</span><small id="session-hint">Les photos sont conservées sur cette borne.</small></div>
+        <button type="button" class="control-btn" id="cancel-sequence" hidden>Annuler la séance</button><div class="session-tools"><div class="session-summary"><span id="capture-mode">Mode classique · 1 photo</span><span id="photo-count">0 photo</span><small id="session-hint">Les photos sont conservées sur cette borne.</small></div><button type="button" class="icon-btn" id="fullscreen" title="Plein écran" aria-label="Plein écran">⛶</button></div>
       </section>
     </div>
     <p id="notice" class="notice" role="status">Touchez « Activer la caméra » pour commencer.</p>

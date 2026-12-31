@@ -195,3 +195,63 @@ html.booth-admin .admin-message:not(:empty){border-radius:10px;padding:12px 15px
   html.booth-admin .tab-panel{padding:17px}
   html.booth-admin .gallery-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
 }
+
+/* Borne des invités : un aperçu 16:9 aussi grand que l'espace réellement
+   disponible, sans bandeau. Les commandes gardent leur propre ligne. */
+html.booth-public .booth-shell{
+  width:100%;max-width:none;height:100svh;height:100dvh;
+  min-height:340px;padding:clamp(8px,1.1vw,20px);gap:8px;
+  display:grid;grid-template-rows:minmax(0,1fr) auto;
+}
+html.booth-public .topbar{display:none!important}
+html.booth-public .stage-and-controls{
+  display:grid;grid-template-rows:minmax(0,1fr) auto;
+  gap:10px;min-width:0;min-height:0;width:100%;
+}
+html.booth-public .stage-viewport{
+  width:100%;min-width:0;min-height:0;display:grid;place-items:center;
+  container-type:size;
+}
+html.booth-public .stage{
+  width:min(100%, max(0px,calc(177.78svh - 210px)));
+  width:min(100cqw,177.777cqh);
+  max-width:none;max-height:none;min-width:0;min-height:0;
+  aspect-ratio:16/9;align-self:center;justify-self:center;
+  border-radius:clamp(9px,1.4vw,20px);
+}
+html.booth-public .stage video,
+html.booth-public .stage .frame-overlay,
+html.booth-public .stage .photo-result{
+  inset:0;width:100%;height:100%;aspect-ratio:auto;translate:none;
+}
+html.booth-public .stage video{object-fit:cover}
+html.booth-public .stage .frame-overlay{object-fit:fill;transform:none}
+html.booth-public .stage .photo-result{object-fit:contain}
+html.booth-public .welcome{padding:clamp(10px,3cqh,36px);gap:clamp(6px,1.6cqh,15px)}
+html.booth-public .welcome-logo{width:clamp(50px,25cqh,190px);flex:none}
+html.booth-public .welcome h1{font-size:clamp(1.45rem,min(5.2cqw,8.5cqh),4.6rem)}
+html.booth-public .welcome #welcome-message{font-size:clamp(.8rem,2.1cqh,1.16rem)}
+html.booth-public .welcome .primary{font-size:clamp(.85rem,2.4cqh,1.2rem)}
+html.booth-public .controls{max-width:none;width:100%;justify-content:space-between;gap:8px 12px}
+html.booth-public .session-tools{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+html.booth-public .session-summary{min-width:0}
+html.booth-public #fullscreen{flex:none}
+html.booth-public .notice{min-height:1.2em}
+@media(max-width:850px){
+  html.booth-public .controls{justify-content:center}
+  html.booth-public .capture-btn{flex:1 0 95%}
+  html.booth-public .session-tools{justify-content:center}
+}
+@media(max-width:480px){
+  html.booth-public .booth-shell{height:auto;min-height:100svh;min-height:100dvh}
+  html.booth-public .stage-viewport{container-type:normal;min-height:0}
+  html.booth-public .stage{width:100%;aspect-ratio:4/3}
+  html.booth-public .stage video,
+  html.booth-public .stage .frame-overlay{aspect-ratio:16/9;height:auto;top:50%;bottom:auto;translate:0 -50%}
+  html.booth-public .welcome{padding:10px;gap:7px}
+  html.booth-public .welcome-logo{width:58px}
+  html.booth-public .welcome h1{font-size:clamp(1.35rem,6vw,2rem)}
+  html.booth-public .welcome #welcome-message{font-size:.8rem}
+  html.booth-public .welcome .primary{font-size:.95rem}
+  html.booth-public #fullscreen{width:38px;height:38px}
+}
