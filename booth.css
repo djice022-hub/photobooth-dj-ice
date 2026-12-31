@@ -100,3 +100,98 @@ html.booth-admin #lock-panel{max-width:520px;margin:clamp(12px,8vh,64px) auto;pa
 html.booth-admin{scrollbar-width:none}
 html.booth-admin::-webkit-scrollbar{display:none}
 @media print{html.booth-admin .admin-dialog{display:none!important}}
+
+/* Interface de gestion : palette et proportions communes au DJ ICE Launcher.
+   Toutes ces règles sont réservées à la régie, jamais à l'écran des invités. */
+html.booth-admin{
+  --bg:#0e0d11;--panel:#18171e;--panel2:#201e26;--line:#34313b;
+  --ink:#f7f5f2;--muted:#a9a5b2;--accent:#e8c67d;--gold:#e8c67d;--gold2:#bf964a;
+  min-height:100%;background:var(--bg);font-family:Inter,Segoe UI,system-ui,-apple-system,sans-serif;
+}
+html.booth-admin body{
+  min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 86% 0%,#211828 0%,transparent 42%),var(--bg);color:var(--ink);
+  font-family:inherit;font-size:15px;
+}
+html.booth-admin .admin-dialog[open]{
+  max-width:1510px;width:100%;padding:clamp(20px,3.3vw,48px) clamp(18px,3.6vw,54px);
+}
+html.booth-admin .booth-admin-header{
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  padding:0 0 24px;border-bottom:1px solid var(--line);margin:0 0 20px;flex-wrap:wrap;
+}
+.booth-admin-title{min-width:0;flex:1}
+.booth-admin-title h2{margin:0;font-size:clamp(29px,3vw,40px);font-weight:850;letter-spacing:-1.3px;line-height:1.13}
+.booth-admin-title p{margin:8px 0 0;color:var(--muted);font-size:.88rem;overflow-wrap:anywhere}
+.booth-admin-title p strong{color:var(--ink);font-weight:650}
+html.booth-admin .public-toolbar{
+  display:flex;align-items:center;gap:13px 18px;justify-content:flex-end;flex-wrap:wrap;
+  margin:0;padding:0;border:0;border-radius:0;background:transparent;
+}
+html.booth-admin .public-toolbar #public-status{display:flex;align-items:center;gap:8px;font-size:.81rem;max-width:260px;line-height:1.4;margin:0}
+#public-status::before{content:"";width:8px;height:8px;border-radius:50%;background:#827b8a;flex:none}
+#public-status[data-state=open]::before{background:#75d5ad;box-shadow:0 0 10px #75d5ad55}
+#public-status[data-state=opening]::before,#public-status[data-state=notice]::before{background:var(--gold)}
+html.booth-admin .public-actions{justify-content:flex-end}
+html.booth-admin #public-open{display:flex;align-items:center;gap:10px}
+.screen-icon{position:relative;width:19px;height:13px;border:1.7px solid currentColor;border-radius:3px;display:inline-block;flex:none;margin-bottom:3px}
+.screen-icon::after{position:absolute;content:"";height:3px;width:9px;border-bottom:1.7px solid currentColor;bottom:-5px;left:50%;transform:translateX(-50%)}
+html.booth-admin button{font-size:.85rem;min-height:42px;border-radius:9px;background:var(--panel2);border:1px solid #3c3742;padding:10px 15px;transition:background .16s,border-color .16s}
+html.booth-admin button:not(:disabled):hover{background:#2b2830;border-color:#66563c}
+html.booth-admin button.primary{background:linear-gradient(110deg,#f3d899,#d6ab5e);color:#1b150c;border-color:#e4c487;font-weight:800;box-shadow:none}
+html.booth-admin button.primary:not(:disabled):hover{background:linear-gradient(110deg,#ffe6ab,#e3bd76)}
+html.booth-admin button.danger{color:#f7a4aa;border-color:#72464a}
+html.booth-admin .tabs{gap:6px;padding:7px;margin:0 0 18px;background:#141319;border:1px solid var(--line);border-radius:12px}
+html.booth-admin .tabs button{flex:1 1 auto;padding:10px 12px;min-height:42px;border:1px solid transparent;background:transparent;color:var(--muted);font-weight:700}
+html.booth-admin .tabs button[aria-pressed=true]{color:var(--gold);background:#29231d;border-color:#665333}
+html.booth-admin .tabs button:not([aria-pressed=true]):hover{background:#221f27;color:var(--ink)}
+html.booth-admin .tab-panel{padding:clamp(18px,2.4vw,30px);background:var(--panel);border:1px solid var(--line);border-radius:17px}
+html.booth-admin .tab-panel h3{font-size:1.18rem;line-height:1.25;letter-spacing:-.3px;margin:0 0 8px}
+html.booth-admin .tab-panel p{color:var(--muted);line-height:1.55}
+html.booth-admin .tab-panel h3+p{margin:0 0 16px}
+html.booth-admin .tab-panel .gallery-heading{margin-bottom:20px;align-items:center}
+html.booth-admin .gallery-heading h3{font-size:1.36rem;margin:0 0 4px}
+html.booth-admin .gallery-heading #gallery-summary{font-size:.88rem;margin:0;color:var(--muted);font-variant-numeric:tabular-nums}
+.gallery-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-bottom:23px}
+html.booth-admin label{font-size:.82rem;font-weight:670;gap:7px;color:var(--ink)}
+html.booth-admin input,html.booth-admin select,html.booth-admin textarea{
+  border-radius:9px;border:1px solid #45404b;background:#111014;padding:11px 12px;color:var(--ink);font-size:.91rem;min-height:44px;
+}
+html.booth-admin input[type=checkbox]{min-height:0;accent-color:var(--gold);padding:0}
+html.booth-admin input[type=range]{accent-color:var(--gold);min-height:0;padding:0}
+html.booth-admin input[type=color]{padding:4px;min-height:44px}
+html.booth-admin .check{gap:10px}
+html.booth-admin .gallery-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,225px),1fr));gap:14px}
+html.booth-admin .gallery-item{background:#201e26;border-color:var(--line);border-radius:12px}
+html.booth-admin .gallery-item-info{padding:12px;gap:10px}
+html.booth-admin .gallery-actions button{min-height:33px;padding:7px 9px;font-size:.75rem}
+.gallery-empty{grid-column:1/-1;min-height:clamp(200px,30vh,310px);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:10px;text-align:center;padding:24px 18px;border:1px dashed #48414a;border-radius:13px;background:#111014}
+.gallery-empty strong{font-size:1rem;color:var(--ink);font-weight:750}
+html.booth-admin .gallery-empty p{margin:0;font-size:.86rem}
+.empty-camera{width:53px;height:39px;border:1.8px solid #967b4b;border-radius:9px;position:relative;display:block;margin:10px 0;color:var(--gold)}
+.empty-camera::before{content:"";position:absolute;inset:8px auto auto 50%;transform:translateX(-50%);width:20px;height:20px;border:1.7px solid currentColor;border-radius:50%}
+.empty-camera::after{content:"";position:absolute;width:18px;height:7px;top:-7px;left:7px;border:1.8px solid #967b4b;border-bottom:0;border-radius:4px 4px 0 0}
+.gallery-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:16px}
+.gallery-footer small{font-size:.8rem;color:var(--muted)}
+html.booth-admin .gallery-footer #gallery-more{margin:0}
+html.booth-admin .admin-block{border-top:1px solid var(--line);margin-top:24px;padding-top:24px}
+html.booth-admin .admin-notice,html.booth-admin .list-row,html.booth-admin .stats-grid>div,html.booth-admin .diagnostic-card{background:#201e26;border-color:var(--line)}
+html.booth-admin .frame-toggle{background:#201e26;border-color:var(--line)}
+html.booth-admin .frame-toggle:has(input:checked){background:#29231d;border-color:#8e7448}
+html.booth-admin .frame-toggle input[type=checkbox]{accent-color:var(--gold)}
+html.booth-admin .stats-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+html.booth-admin .admin-message:not(:empty){border-radius:10px;padding:12px 15px;border:1px solid #695536;background:#29231c;margin:0 0 16px;color:var(--gold)}
+@media(max-width:850px){
+  html.booth-admin .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.booth-admin .booth-admin-header{gap:16px}
+  html.booth-admin .public-toolbar{justify-content:flex-start}
+  html.booth-admin .public-actions{justify-content:flex-start}
+}
+@media(max-width:560px){
+  .gallery-filters{grid-template-columns:1fr;gap:12px}
+  html.booth-admin .booth-admin-header{align-items:flex-start;flex-direction:column}
+  html.booth-admin .public-toolbar{width:100%;justify-content:space-between}
+  html.booth-admin .tabs{gap:4px}
+  html.booth-admin .tabs button{min-height:38px;padding:8px}
+  html.booth-admin .tab-panel{padding:17px}
+  html.booth-admin .gallery-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,190px),1fr))}
+}

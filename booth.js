@@ -17,16 +17,17 @@
   function updatePublicUI(message){
     if(guest)return;
     const active=validPublic();
-    $('public-open').textContent=active?'Afficher l’écran public':'Écran public';
+    $('public-open-label').textContent=active?'Afficher l’écran public':'Écran public';
     $('public-close').hidden=!active;
-    $('public-status').textContent=message||(active?publicPaired?'Écran des invités ouvert. Les photos arrivent dans la galerie.':'Ouverture de l’écran des invités…':'Écran fermé. Ouvrez-le sur le deuxième écran.');
+    $('public-status').dataset.state=message?'notice':active?(publicPaired?'open':'opening'):'closed';
+    $('public-status').textContent=message||(active?publicPaired?'Écran public ouvert':'Ouverture de l’écran…':'Écran public fermé');
   }
   function notifySettings(){if(!guest&&validPublic())toGuest('settings');}
   function openPublic(){
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro12');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro13');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -207,6 +208,7 @@
   }
   function updateHeader(){
     $('event-title').textContent=activeEvent?.name||'Photobooth DJ ICE';
+    if(!guest){$('admin-event-name').textContent=activeEvent?.name||'Aucun événement';$('local-status').textContent=cloudSession?(online()?'Sauvegarde en ligne connectée · photos conservées sur cet appareil.':'Hors connexion : photos enregistrées sur cet appareil.'):'Photos conservées sur cet appareil.';}
     const count=localPhotos.filter(p=>p.eventId===activeEvent?.id).length;
     $('photo-count').textContent=count+' photo'+(count===1?'':'s');
     $('network-status').textContent=cloudSession?(online()?'Sauvegarde en ligne':'Hors connexion — local'):(online()?'Mode local':'Hors connexion');
@@ -512,7 +514,7 @@
     const selector=$('gallery-event'),old=selector.value,items=allEvents();
     selector.replaceChildren();for(const e of items)selector.append(new Option(e.name,e.id));
     selector.value=items.some(e=>e.id===old)?old:activeEvent?.id||items[0]?.id||'';
-    const list=photosFor(selector.value);$('gallery-summary').textContent=list.length+' photo(s) · '+list.filter(p=>p.local&&!p.synced).length+' en local non synchronisée(s).';
+    const list=photosFor(selector.value),pending=list.filter(p=>p.local&&!p.synced).length;$('gallery-summary').textContent=list.length+' photo'+(list.length===1?'':'s')+' · '+pending+' à synchroniser';
     const grid=$('gallery-grid');grid.replaceChildren();
     for(const p of list.slice(0,galleryShown)){
       const card=document.createElement('article');card.className='gallery-item';
@@ -525,7 +527,13 @@
       if(isStrip(p.strip))actions.append(btn('Bande',()=>{ensureAdmin();downloadFile(p.strip,'djice_'+p.timestamp+'_bande.jpg');}));
       copy.append(date,actions);card.append(image,copy);grid.append(card);
     }
-    if(!list.length){const p=document.createElement('p');p.className='muted';p.textContent='Aucune photo pour cet événement.';grid.append(p);}
+    if(!list.length){
+      const empty=document.createElement('div');empty.className='gallery-empty';
+      const mark=document.createElement('span');mark.className='empty-camera';mark.setAttribute('aria-hidden','true');
+      const title=document.createElement('strong');title.textContent='Aucune photo pour cet événement';
+      const hint=document.createElement('p');hint.textContent=selector.value===activeEvent?.id?'Les photos prises sur l’écran public apparaîtront ici.':'Cet événement ne contient encore aucune photo.';
+      empty.append(mark,title,hint);grid.append(empty);
+    }
     $('gallery-more').hidden=list.length<=galleryShown;
   }
   async function deleteImage(p){
@@ -756,8 +764,8 @@
       })(),
       (async()=>{try{
         const cacheNames='caches' in window?await caches.keys():[],active=!!navigator.serviceWorker?.controller;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro12');let ready=false;
-        if(cache){const c=await caches.open(cache);ready=!!(await c.match(new URL('./index.html',location.href)))&&!!(await c.match(new URL('./booth.js?v=pro12',location.href)))&&!!(await c.match(new URL('./booth-studio.js?v=pro10',location.href)));}
+        const cache=cacheNames.find(k=>k==='djice-booth-pro13');let ready=false;
+        if(cache){const c=await caches.open(cache);ready=!!(await c.match(new URL('./index.html',location.href)))&&!!(await c.match(new URL('./booth.js?v=pro13',location.href)))&&!!(await c.match(new URL('./booth-studio.js?v=pro10',location.href)));}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -925,7 +933,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro12').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro13').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();

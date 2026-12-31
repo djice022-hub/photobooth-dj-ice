@@ -18,7 +18,7 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro11"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro12"></script>
+  <link rel="stylesheet" href="booth.css?v=pro13"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro13"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
@@ -63,16 +63,31 @@
     <p id="share-status" role="status"></p><canvas id="share-qr" hidden></canvas><button type="button" id="share-copy" class="small-btn" hidden>Copier le lien</button>
   </dialog>
   <dialog id="admin-dialog" class="dialog admin-dialog">
-    <div class="dialog-head"><div><p class="eyebrow">DJ ICE</p><h2>Administration Photobooth</h2></div></div>
-    <p id="admin-message" role="status" class="admin-message"></p>
     <section id="admin-content" hidden>
-      <section class="public-toolbar" aria-label="Écran public">
-        <div><h3>Écran public des invités</h3><p id="public-status" role="status">Écran fermé. Ouvrez-le sur le deuxième écran.</p></div>
-        <div class="public-actions"><button type="button" class="primary" id="public-open">Écran public</button><button type="button" class="small-btn" id="public-close" hidden>Fermer l’écran</button></div>
-      </section>
-      <div class="admin-notice"><span id="local-status">Photos conservées sur cet appareil.</span></div>
+      <header class="booth-admin-header">
+        <div class="booth-admin-title">
+          <h2>Photobooth</h2>
+          <p>Événement actif : <strong id="admin-event-name">Soirée DJ ICE</strong></p>
+        </div>
+        <section class="public-toolbar" aria-label="Écran public">
+          <p id="public-status" data-state="closed" role="status">Écran public fermé</p>
+          <div class="public-actions"><button type="button" class="primary" id="public-open"><span class="screen-icon" aria-hidden="true"></span><span id="public-open-label">Écran public</span></button><button type="button" class="small-btn" id="public-close" hidden>Fermer l’écran</button></div>
+        </section>
+      </header>
+      <p id="admin-message" role="status" class="admin-message"></p>
       <nav class="tabs" aria-label="Administration"><button type="button" data-tab="gallery" aria-pressed="true">Galerie</button><button type="button" data-tab="events" aria-pressed="false">Événements</button><button type="button" data-tab="frames" aria-pressed="false">Cadres</button><button type="button" data-tab="settings" aria-pressed="false">Réglages</button><button type="button" data-tab="stats" aria-pressed="false">Statistiques</button><button type="button" data-tab="diagnostic" aria-pressed="false">Diagnostic</button><button type="button" data-tab="sync" aria-pressed="false">Synchronisation</button></nav>
-      <section id="tab-gallery" class="tab-panel"><div class="section-top"><div><h3>Galerie privée</h3><p>Choisissez l’événement à consulter.</p></div><button type="button" class="small-btn" id="download-zip">Télécharger le ZIP</button></div><label>Événement<select id="gallery-event"></select></label><label>Format pour l’impression depuis la galerie<select id="gallery-print-format"><option value="standard">10 × 15 cm — paysage</option><option value="square">10 × 10 cm — carré</option><option value="strip">5 × 15 cm — bande</option><option value="strips">10 × 15 cm — deux bandes à découper</option></select></label><p class="muted" id="gallery-summary">Aucune photo.</p><div id="gallery-grid" class="gallery-grid"></div><button type="button" id="gallery-more" class="small-btn" hidden>Afficher plus de photos</button></section>
+      <section id="tab-gallery" class="tab-panel">
+        <div class="section-top gallery-heading">
+          <div><h3>Galerie privée</h3><p id="gallery-summary" role="status" class="muted">0 photo · 0 à synchroniser</p></div>
+          <button type="button" class="small-btn" id="download-zip">Télécharger le ZIP</button>
+        </div>
+        <div class="gallery-filters">
+          <label>Événement<select id="gallery-event"></select></label>
+          <label>Format d’impression<select id="gallery-print-format"><option value="standard">10 × 15 cm — paysage</option><option value="square">10 × 10 cm — carré</option><option value="strip">5 × 15 cm — bande</option><option value="strips">10 × 15 cm — deux bandes à découper</option></select></label>
+        </div>
+        <div id="gallery-grid" class="gallery-grid"></div>
+        <div class="gallery-footer"><small id="local-status">Photos conservées sur cet appareil.</small><button type="button" id="gallery-more" class="small-btn" hidden>Afficher plus de photos</button></div>
+      </section>
       <section id="tab-events" class="tab-panel" hidden><h3>Événements</h3><p>Chaque soirée possède sa galerie. Choisissez l’événement actif avant de prendre des photos.</p><form id="event-form"><label>Nom du nouvel événement<input id="new-event-name" maxlength="80" required placeholder="Mariage, anniversaire…"></label><button type="submit" class="primary">Créer et activer</button></form><div id="event-list" class="admin-list"></div>
         <div class="admin-block"><h3>Personnaliser l’événement actif</h3><p class="active-event-label" id="event-settings-name"></p>
           <form id="event-settings-form">
