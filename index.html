@@ -4,11 +4,25 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0910"><meta name="robots" content="noindex,nofollow">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <title>DJ ICE | Photobooth</title><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro10"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro10"></script>
+  <title>DJ ICE | Photobooth</title>
+  <script>
+    (()=>{const query=new URLSearchParams(location.search);let admin=false;
+      try{admin=query.get('launcher')==='1'&&window.parent!==window&&parent.location.origin===location.origin&&/^\/dj-ice\/launcher\/(?:index\.html)?$/.test(parent.location.pathname)&&window.frameElement?.id==='booth-workspace-frame';}catch{}
+      const publicToken=query.get('public')||'';
+      let guest=false;
+      try{const source=window.opener;
+        guest=!admin&&window.parent===window&&/^[a-f0-9-]{64,80}$/i.test(publicToken)&&!!source&&source.location.origin===location.origin&&/^\/photobooth-dj-ice\/(?:index\.html)?$/.test(source.location.pathname)&&source.parent!==source&&/^\/dj-ice\/launcher\/(?:index\.html)?$/.test(source.parent.location.pathname)&&source.frameElement?.id==='booth-workspace-frame';
+      }catch{}
+      window.DJICE_BOOTH_MODE=admin?'admin':guest?'public':'redirect';
+      document.documentElement.classList.add('booth-'+window.DJICE_BOOTH_MODE);
+      if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
+    })();
+  </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
+  <link rel="stylesheet" href="booth.css?v=pro11"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro11"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
+  <div id="booth-start-status" role="status">Ouverture du Photobooth…</div>
   <main class="booth-shell">
     <header class="topbar">
       <div class="brand" id="brand"><button type="button" id="kiosk-unlock" class="kiosk-unlock" aria-label="Maintenez trois secondes pour ouvrir l’administration" hidden></button><img src="logo.png" width="60" height="60" alt="DJ ICE"><div><strong>DJ ICE</strong><span>PHOTOBOOTH</span></div></div>
@@ -49,7 +63,7 @@
     <p id="share-status" role="status"></p><canvas id="share-qr" hidden></canvas><button type="button" id="share-copy" class="small-btn" hidden>Copier le lien</button>
   </dialog>
   <dialog id="admin-dialog" class="dialog admin-dialog">
-    <div class="dialog-head"><div><p class="eyebrow">DJ ICE</p><h2>Administration</h2></div><button type="button" class="close-btn" id="admin-close" aria-label="Verrouiller et fermer">×</button></div>
+    <div class="dialog-head"><div><p class="eyebrow">DJ ICE</p><h2>Administration Photobooth</h2></div><button type="button" class="close-btn" id="admin-close" aria-label="Verrouiller et fermer">×</button></div>
     <p id="admin-message" role="status" class="admin-message"></p>
     <section id="lock-panel">
       <h3 id="lock-title">Code administrateur de cette borne</h3><p id="lock-description">Saisissez votre code pour consulter les photos et modifier les réglages.</p>
@@ -61,6 +75,10 @@
       <p class="muted small">Le code protège l’interface de cette borne. Conservez votre appareil dans un endroit sûr.</p>
     </section>
     <section id="admin-content" hidden>
+      <section class="public-toolbar" aria-label="Écran public">
+        <div><h3>Écran public des invités</h3><p id="public-status" role="status">Écran fermé. Ouvrez-le sur le deuxième écran.</p></div>
+        <div class="public-actions"><button type="button" class="primary" id="public-open">Écran public</button><button type="button" class="small-btn" id="public-close" hidden>Fermer l’écran</button></div>
+      </section>
       <div class="admin-notice"><span id="local-status">Photos conservées sur cet appareil.</span><button type="button" class="small-btn" id="lock-admin">Verrouiller</button></div>
       <nav class="tabs" aria-label="Administration"><button type="button" data-tab="gallery" aria-pressed="true">Galerie</button><button type="button" data-tab="events" aria-pressed="false">Événements</button><button type="button" data-tab="frames" aria-pressed="false">Cadres</button><button type="button" data-tab="settings" aria-pressed="false">Réglages</button><button type="button" data-tab="stats" aria-pressed="false">Statistiques</button><button type="button" data-tab="diagnostic" aria-pressed="false">Diagnostic</button><button type="button" data-tab="sync" aria-pressed="false">Synchronisation</button></nav>
       <section id="tab-gallery" class="tab-panel"><div class="section-top"><div><h3>Galerie privée</h3><p>Choisissez l’événement à consulter.</p></div><button type="button" class="small-btn" id="download-zip">Télécharger le ZIP</button></div><label>Événement<select id="gallery-event"></select></label><label>Format pour l’impression depuis la galerie<select id="gallery-print-format"><option value="standard">10 × 15 cm — paysage</option><option value="square">10 × 10 cm — carré</option><option value="strip">5 × 15 cm — bande</option><option value="strips">10 × 15 cm — deux bandes à découper</option></select></label><p class="muted" id="gallery-summary">Aucune photo.</p><div id="gallery-grid" class="gallery-grid"></div><button type="button" id="gallery-more" class="small-btn" hidden>Afficher plus de photos</button></section>
@@ -114,7 +132,7 @@
         <label class="check"><input type="checkbox" id="setting-sound"> Sons (compte à rebours et déclenchement)</label>
         <label>Volume des sons<input type="range" min="0" max="100" step="5" id="setting-volume"></label><button type="button" id="test-sound" class="small-btn">Tester le son</button>
         <label>Format d’impression par défaut<select id="setting-print-format"><option value="standard">10 × 15 cm — paysage</option><option value="square">10 × 10 cm — carré</option><option value="strip">5 × 15 cm — bande</option><option value="strips">10 × 15 cm — deux bandes à découper</option></select></label><p class="muted small">Les bandes des nouvelles séances à plusieurs prises présentent les photos distinctes. Les anciennes photos ou photos simples sont répétées sur la bande. Choisissez le papier correspondant dans la boîte d’impression.</p><label class="check"><input type="checkbox" id="setting-autoprint"> Imprimer automatiquement après chaque séance</label><p class="muted small">Ouvre la fenêtre d’impression du navigateur. Pour une impression sans confirmation, configurez le mode impression de votre borne et testez votre imprimante.</p>
-        <label class="check"><input type="checkbox" id="setting-kiosk"> Mode borne (interface simplifiée, administration protégée)</label><p class="muted small">Le bouton Administration reste visible et protégé par ton code. Tu peux aussi maintenir le logo DJ ICE pendant 3 secondes ou utiliser Ctrl + Alt + A. Le navigateur n’est pas verrouillé au niveau du système.</p>
+        <label class="check"><input type="checkbox" id="setting-kiosk"> Mode borne (interface simplifiée, administration protégée)</label><p class="muted small">L’administration reste dans le DJ ICE Launcher. L’écran des invités ne contient aucun accès à la galerie ou aux réglages. Le navigateur n’est pas verrouillé au niveau du système.</p>
         <button type="submit" class="primary">Enregistrer les réglages</button></form><div class="admin-block"><h3>Diaporama sur un deuxième écran</h3><p>Diffuser les photos locales de l’événement actif. Placez la nouvelle fenêtre sur votre deuxième écran. Ne projetez que les photos dont les invités ont accepté la diffusion.</p><div class="cloud-buttons"><button type="button" class="primary" id="slideshow-start">Lancer le diaporama</button><button type="button" class="small-btn" id="slideshow-stop" hidden>Arrêter le diaporama</button></div><p id="slideshow-status" class="muted small"></p></div>
         <div class="admin-block"><h3>Sauvegarde de la configuration</h3><p>Exporter ou restaurer les événements, les réglages et les cadres personnalisés. Ne contient ni photos, ni code administrateur, ni connexion Google.</p><button type="button" class="small-btn" id="export-settings">Exporter les réglages</button><form id="import-settings-form"><label>Importer une sauvegarde JSON<input type="file" id="import-settings-file" accept="application/json,.json" required></label><button type="submit" class="small-btn">Importer les réglages</button></form></div>
         <div class="admin-block"><h3>Code administrateur</h3><form id="change-code-form"><label>Nouveau code (6 caractères minimum)<input id="new-code" type="password" minlength="6" maxlength="64" required autocomplete="off"></label><label>Confirmer le code<input id="new-code-confirm" type="password" minlength="6" maxlength="64" required autocomplete="off"></label><button type="submit" class="small-btn">Modifier le code</button></form><p class="muted small">Les réglages et cadres personnalisés sont locaux à cet appareil.</p></div></section>
@@ -142,3 +160,4 @@
   <canvas id="canvas" hidden></canvas>
 </body>
 </html>
+

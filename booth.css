@@ -79,3 +79,24 @@ input[type=range]{accent-color:#f22c80;width:100%}
  #print-area[hidden]{display:none!important}
  #print-area img{display:block!important;width:100%!important;height:100%!important;max-height:none!important;margin:0!important;object-fit:contain!important}
 }
+
+
+/* Le Launcher héberge la régie, la seconde fenêtre ne contient que la borne. */
+#booth-start-status{max-width:680px;margin:12vh auto;padding:24px;text-align:center;color:var(--muted)}
+html.booth-admin .booth-shell,html.booth-admin #frames-dialog,html.booth-admin #filters-dialog,html.booth-admin #share-dialog,
+html.booth-public #admin-dialog,html.booth-public #admin-open,html.booth-public #kiosk-unlock,html.booth-public #network-status,html.booth-public #photo-count,html.booth-public #session-hint,
+html.booth-redirect .booth-shell,html.booth-redirect #admin-dialog,
+html.booth-public:not(.booth-ready) .booth-shell{display:none!important}
+html.booth-ready #booth-start-status{display:none}
+html.booth-admin body{background:#0d0c12}
+html.booth-admin .admin-dialog[open]{position:relative;inset:auto;width:auto;max-width:1400px;max-height:none;min-height:0;margin:0 auto;border:0;border-radius:0;box-shadow:none;padding:clamp(16px,3vw,34px);background:transparent;overflow:visible}
+html.booth-admin .admin-dialog .dialog-head{margin-bottom:20px}
+html.booth-admin #admin-close{display:none}
+html.booth-admin #lock-panel{max-width:520px;margin:clamp(12px,8vh,64px) auto;padding:28px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.public-toolbar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;border:1px solid #6c5540;border-radius:15px;background:#1d1922;padding:18px 20px;margin:0 0 16px}
+.public-toolbar h3{margin:0 0 4px;color:var(--gold);font-size:1.15rem}
+.public-toolbar p{margin:0;color:var(--muted);font-size:.9rem}
+.public-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+html.booth-admin{scrollbar-width:none}
+html.booth-admin::-webkit-scrollbar{display:none}
+@media print{html.booth-admin .admin-dialog{display:none!important}}
