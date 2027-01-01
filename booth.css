@@ -476,3 +476,5 @@ html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .frame-pose-h
   text-shadow:0 1px 5px #000;
 }
 html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice:empty{display:none}
+
+html.booth-public:has(#photo-result:not([hidden])) .notice:empty{display:none}
