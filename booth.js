@@ -27,7 +27,7 @@
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro20');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro21');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -314,7 +314,7 @@
       if(gen!==cameraGeneration)return;
       $('welcome').hidden=true;$('camera-tag').hidden=false;$('frame').hidden=!selectedFrame||eventOptions().mode!==1;
       for(const track of stream.getVideoTracks())track.addEventListener('ended',()=>{if(activeStream!==stream)return;stopCamera();$('camera-tag').hidden=true;$('frame').hidden=true;cam.hidden=true;$('camera-message').textContent='La caméra a été déconnectée. Réactivez-la.';if(state==='saving'||state==='result')return;clearSequence();$('welcome').hidden=false;setState('idle');msg('Caméra déconnectée.');});
-      setState('ready');$('camera-message').textContent='';msg(fallback?'Caméra par défaut utilisée. Choisissez votre cadre et prenez la pose.':'Choisissez votre cadre et prenez la pose.');refreshCameras();
+      setState('ready');$('camera-message').textContent='';msg(fallback?'Caméra par défaut utilisée.':'');refreshCameras();
     }catch(e){if(gen!==cameraGeneration)return;stopCamera();$('webcam').hidden=true;$('frame').hidden=true;$('welcome').hidden=false;setState('idle');$('camera-message').textContent=cameraErrorMessage(e);msg('Caméra non activée'+(e?.name&&/^[A-Za-z]+Error$/.test(e.name)?' · '+e.name:'')+'.');refreshCameras();}
     finally{if(gen===cameraGeneration)$('enable-camera').disabled=false;}
   }
@@ -764,8 +764,8 @@
       })(),
       (async()=>{try{
         const cacheNames='caches' in window?await caches.keys():[],active=!!navigator.serviceWorker?.controller;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro20');let ready=false;
-        if(cache){const c=await caches.open(cache);ready=!!(await c.match(new URL('./index.html',location.href)))&&!!(await c.match(new URL('./booth.js?v=pro20',location.href)))&&!!(await c.match(new URL('./booth-studio.js?v=pro10',location.href)));}
+        const cache=cacheNames.find(k=>k==='djice-booth-pro21');let ready=false;
+        if(cache){const c=await caches.open(cache);ready=!!(await c.match(new URL('./index.html',location.href)))&&!!(await c.match(new URL('./booth.js?v=pro21',location.href)))&&!!(await c.match(new URL('./booth-studio.js?v=pro10',location.href)));}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -933,7 +933,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro20').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro21').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();

@@ -465,3 +465,14 @@ html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{pad
 @media(max-width:1049px){
   html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice,html.booth-public:has(#photo-result:not([hidden])) .notice{flex:1 0 100%;order:4;text-align:center}
 }
+
+/* Le conseil de pose reste juste sous le bouton Cadres. */
+.frame-choice{display:grid;gap:6px;align-content:start;min-width:0}
+.frame-pose-hint{display:none;margin:0}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group{align-items:flex-start}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .frame-pose-hint{
+  display:block;width:0;min-width:100%;text-align:center;
+  color:#fff;font-size:clamp(.75rem,.85vw,.96rem);line-height:1.28;
+  text-shadow:0 1px 5px #000;
+}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice:empty{display:none}
