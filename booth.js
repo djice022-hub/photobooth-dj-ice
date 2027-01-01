@@ -5,16 +5,14 @@
   if(mode!=='admin'&&mode!=='public')return;
   const guest=mode==='public';
   const publicToken=guest?new URLSearchParams(location.search).get('public'):'';
-  let publicWin=null,publicKey='',publicTimer=null,publicPaired=false,remoteCloud=false,publicLastPhoto='',publicSettingsPending=false,publicSettingsTimer=null,publicRefreshing=false;
-  let publicSharePending=null;
+  let publicWin=null,publicKey='',publicTimer=null,publicPaired=false,publicLastPhoto='',publicSettingsPending=false,publicSettingsTimer=null,publicRefreshing=false;
   let cameraRetryTimer=null,cameraRetryCount=0,cameraWanted=false,closing=false,guestPrintCount=0;
   const protocol='DJICE_BOOTH_SCREEN_V1';
   const send=(win,key,type,extra={})=>{try{win?.postMessage({protocol,key,type,...extra},location.origin);}catch{}};
   const toAdmin=(type,extra)=>send(window.opener,publicToken,type,extra);
   const toGuest=(type,extra)=>send(publicWin,publicKey,type,extra);
   const validPublic=()=>!!publicWin&&!publicWin.closed;
-  const canShare=()=>guest?remoteCloud:cloudSession;
-  function publicState(){if(validPublic())toGuest('status',{share:!!(cloudSession&&isAdmin()&&prefs.share&&online())});}
+  function publicState(){if(validPublic())toGuest('status',{share:false});}
   function updatePublicUI(message){
     if(guest)return;
     const active=validPublic();
@@ -28,7 +26,7 @@
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro31');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro32');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -66,7 +64,7 @@
       const finish=(ok)=>{clearInterval(timer);clearTimeout(timeout);window.removeEventListener('message',onStatus);ok?resolve():reject(Error('Écran non autorisé'));};
       const onStatus=e=>{
         if(e.origin!==location.origin||e.source!==window.opener||e.data?.protocol!==protocol||e.data.key!==publicToken||e.data.type!=='status')return;
-        publicPaired=true;remoteCloud=e.data.share===true;finish(true);
+        publicPaired=true;finish(true);
       };
       window.addEventListener('message',onStatus);toAdmin('ready');
       timer=setInterval(()=>toAdmin('ready'),500);timeout=setTimeout(()=>finish(false),12000);
@@ -78,14 +76,11 @@
       if(e.origin!==location.origin||d?.protocol!==protocol)return;
       if(guest){
         if(e.source!==window.opener||d.key!==publicToken||!publicPaired)return;
-        if(d.type==='status'){remoteCloud=d.share===true;updateShareButton();}
+        if(d.type==='status'){updateGuestPrint();}
         else if(d.type==='settings')schedulePublicSettings();
         else if(d.type==='close'){
           if(printing||['countdown','saving'].includes(state)||currentPhoto&&!currentPhoto.saved){toAdmin('busy');return;}
           closing=true;cameraWanted=false;clearTimeout(cameraRetryTimer);stopCamera();window.close();document.documentElement.classList.remove('booth-ready');$('booth-start-status').textContent='Écran fermé par DJ ICE.';
-        }else if(d.type==='share-result'&&publicSharePending?.id===d.request){
-          const pending=publicSharePending;publicSharePending=null;clearTimeout(pending.timer);
-          d.url?pending.resolve(d.url):pending.reject(Error('Partage indisponible'));
         }
         return;
       }
@@ -98,35 +93,18 @@
           const photo=await get('photos',d.id);
           if(!photo||!isImage(photo.image))return;
           await readLocal();if(isAdmin())renderGallery();
-          if(cloudSession)syncPending();
         }catch{}
-      }else if(d.type==='share'&&typeof d.request==='string'&&d.request.length<=80){
-        let url='';
-        try{
-          if(!isAdmin()||!cloudSession||!cloud||!online()||!prefs.share||d.id!==publicLastPhoto)throw Error('Partage indisponible');
-          const photo=await get('photos',d.id);
-          if(!photo||!isImage(photo.image))throw Error('Photo indisponible');
-          const payload=await tools.encryptPhoto(photo.image);await cloud.publishShare(payload.id,payload);
-          const target=new URL('photo.html',location.href);target.search='';target.hash=payload.id+'.'+payload.secret;url=target.href;
-        }catch{}
-        if(validPublic()&&e.source===publicWin&&d.key===publicKey)toGuest('share-result',{request:d.request,url});
       }
-    });
-  }
-  function requestGuestShare(id){
-    return new Promise((resolve,reject)=>{
-      const request=uuid(),timer=setTimeout(()=>{if(publicSharePending?.id===request)publicSharePending=null;reject(Error('Régie indisponible'));},12000);
-      publicSharePending={id:request,resolve,reject,timer};toAdmin('share',{id,request});
     });
   }
   const DB_NAME='djice-photobooth-pro',DB_VERSION=1, LEGACY='legacy', MAX_JPEG=650000;
   const BUILT_IN_NAMES=['Art déco or et bleu','Soirée tropicale','Fête multicolore','Bonne retraite','Anniversaire néon','Départ en retraite','Mariage végétal','Noël argenté','Noël traditionnel','Anniversaire ballons','Anniversaire festif','Mariage floral','Anniversaire or','Anniversaire tropical','Anniversaire violet'];
   const BUILTIN=BUILT_IN_NAMES.map((name,i)=>({id:'cadre'+(i+1),name,src:'frames/cadre'+(i+1)+'.png',builtin:true}));
   const FILTERS={color:{label:'Couleur',css:'none'},mono:{label:'Noir et blanc',css:'grayscale(1)'},sepia:{label:'Sépia',css:'sepia(.9)'}};
-  const DEFAULTS={countdown:3,preview:15,mirror:true,flash:true,cameraId:'',animations:true,sound:false,volume:55,autoPrint:true,guestPrint:true,printLimit:1,printQuality:'high',reconnect:true,kiosk:false,share:false,printFormat:'standard'};
-  let db, prefs={...DEFAULTS}, events=[], activeEvent=null, customFrames=[], localPhotos=[], cloudPhotos=[], selectedFrame=null, filter='color', activeStream=null, cameraGeneration=0;
-  let state='idle',captureTimer=null,returnTimer=null,currentPhoto=null,unlocked=false,cloud=null,cloudPreparing=null,cloudBusy=false,cloudLoadFailed=false,cloudSession=false,cloudUnsub=null,syncBusy=false,syncAgain=false,cloudWatchError=false,adminEpoch=0, galleryShown=48;
-  let sequence=null,shareLink='',shareRequest=0,shareTimeout=null,printing=null;
+  const DEFAULTS={countdown:3,preview:15,mirror:true,flash:true,cameraId:'',animations:true,sound:false,volume:55,autoPrint:true,guestPrint:true,printLimit:1,printQuality:'high',reconnect:true,kiosk:false,printFormat:'standard'};
+  let db, prefs={...DEFAULTS}, events=[], activeEvent=null, customFrames=[], localPhotos=[], selectedFrame=null, filter='color', activeStream=null, cameraGeneration=0;
+  let state='idle',captureTimer=null,returnTimer=null,currentPhoto=null,unlocked=false,adminEpoch=0, galleryShown=48;
+  let sequence=null,printing=null;
   const isGIF=s=>typeof s==='string'&&s.length<=1500000&&/^data:image\/gif;base64,[A-Za-z0-9+/=]+$/.test(s);
   const tools=window.BoothTools,studio=window.BoothStudio;
   const isStrip=s=>typeof s==='string'&&s.length<=650000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(s);
@@ -157,7 +135,7 @@
   const put=async(s,v)=>{const result=await tx(s,'readwrite',x=>x.put(v));if(['events','frames','config'].includes(s))notifySettings();return result;};
   const remove=async(s,id)=>{const result=await tx(s,'readwrite',x=>x.delete(id));if(['events','frames','config'].includes(s))notifySettings();return result;};
   async function config(id,value){await put('config',{id,value});}
-  function safePrefs(v){return {countdown:[3,5,10].includes(v?.countdown)?v.countdown:3,preview:[10,15,30].includes(v?.preview)?v.preview:15,mirror:typeof v?.mirror==='boolean'?v.mirror:true,flash:typeof v?.flash==='boolean'?v.flash:true,cameraId:typeof v?.cameraId==='string'?v.cameraId:'',animations:v?.animations!==false,sound:v?.sound===true,volume:Number.isFinite(v?.volume)?Math.max(0,Math.min(100,v.volume)):55,autoPrint:v?.guestPrint!==false,guestPrint:v?.guestPrint!==false,printLimit:[1,2,3].includes(v?.printLimit)?v.printLimit:1,printQuality:v?.printQuality==='standard'?'standard':'high',reconnect:v?.reconnect!==false,kiosk:v?.kiosk===true,share:v?.share===true,printFormat:['standard','square','strip','strips'].includes(v?.printFormat)?v.printFormat:'standard'};}
+  function safePrefs(v){return {countdown:[3,5,10].includes(v?.countdown)?v.countdown:3,preview:[10,15,30].includes(v?.preview)?v.preview:15,mirror:typeof v?.mirror==='boolean'?v.mirror:true,flash:typeof v?.flash==='boolean'?v.flash:true,cameraId:typeof v?.cameraId==='string'?v.cameraId:'',animations:v?.animations!==false,sound:v?.sound===true,volume:Number.isFinite(v?.volume)?Math.max(0,Math.min(100,v.volume)):55,autoPrint:v?.guestPrint!==false,guestPrint:v?.guestPrint!==false,printLimit:[1,2,3].includes(v?.printLimit)?v.printLimit:1,printQuality:v?.printQuality==='standard'?'standard':'high',reconnect:v?.reconnect!==false,kiosk:v?.kiosk===true,printFormat:['standard','square','strip','strips'].includes(v?.printFormat)?v.printFormat:'standard'};}
   async function readLocal(){
     localPhotos=guest?[]:(await all('photos')).filter(p=>p&&isImage(p.image)&&typeof p.id==='string');
     events=(await all('events')).filter(e=>e&&typeof e.id==='string'&&typeof e.name==='string');
@@ -209,12 +187,12 @@
   }
   function updateHeader(){
     $('event-title').textContent=activeEvent?.name||'Photobooth DJ ICE';
-    if(!guest){$('admin-event-name').textContent=activeEvent?.name||'Aucun événement';$('local-status').textContent=cloudSession?(online()?'Sauvegarde en ligne connectée · photos conservées sur cet appareil.':'Hors connexion : photos enregistrées sur cet appareil.'):'Photos conservées sur cet appareil.';}
+    if(!guest){$('admin-event-name').textContent=activeEvent?.name||'Aucun événement';$('local-status').textContent='Photos conservées sur cet appareil.';}
     const count=localPhotos.filter(p=>p.eventId===activeEvent?.id).length;
     $('photo-count').textContent=count+' photo'+(count===1?'':'s');
-    $('network-status').textContent=cloudSession?(online()?'Sauvegarde en ligne':'Hors connexion — local'):(online()?'Mode local':'Hors connexion');
-    $('network-status').classList.toggle('online',cloudSession&&online());
-    $('session-hint').textContent=cloudSession?'Enregistrement local + synchronisation':'Les photos sont conservées sur cette borne.';
+    $('network-status').textContent=online()?'Mode local':'Hors connexion';
+    $('network-status').classList.toggle('online',online());
+    $('session-hint').textContent='Les photos sont conservées sur cette borne.';
   }
   function showDialog(id){const d=$(id);if(!d.open)d.showModal();}
   function closeDialog(id){const d=$(id);if(d.open)d.close();}
@@ -251,16 +229,15 @@
     document.body.classList.toggle('kiosk-mode',guest&&prefs.kiosk);
     document.body.classList.toggle('animations-on',prefs.animations);
     $('fullscreen').hidden=false;
-    updateShareButton();
+    updateGuestPrint();
   }
-  function updateShareButton(){$('share-current').hidden=!(state==='result'&&currentPhoto?.saved&&prefs.share&&canShare()&&online());updateGuestPrint();}
   function updateCapture(){
     $('cancel-sequence').hidden=state!=='countdown'||!sequence;
     $('capture-progress').hidden=!sequence||sequence.options.mode===1||!['countdown','saving'].includes(state);
     $('capture').disabled=!(guest&&publicPaired&&db&&activeEvent&&activeStream&&state==='ready'&&$('webcam').readyState>=2);
     $('frames-open').disabled=['countdown','saving'].includes(state);
     $('filters-open').disabled=['countdown','saving'].includes(state);
-    updateShareButton();
+    updateGuestPrint();
   }
   function setState(next){state=next;updateCapture();if(publicSettingsPending&&['idle','ready'].includes(state))schedulePublicSettings();}
   function stopCamera(){if(activeStream){const old=activeStream;activeStream=null;old.getTracks().forEach(t=>t.stop());}$('webcam').srcObject=null;updateCapture();}
@@ -328,8 +305,8 @@
   function resetResult(){
     if(returnTimer)clearInterval(returnTimer);returnTimer=null;
     if(currentPhoto&&!currentPhoto.saved){msg('Enregistrez ou téléchargez cette photo avant de continuer.');return;}
-    if(printing||$('share-dialog').open)return;
-    currentPhoto=null;guestPrintCount=0;$('download-gif').hidden=true;$('share-current').hidden=true;$('photo-result').hidden=true;$('photo-result').removeAttribute('src');$('photo-result-backdrop').hidden=true;$('photo-result-backdrop').removeAttribute('src');$('result-banner').hidden=true;$('result-actions').hidden=true;$('return-time').textContent='';
+    if(printing)return;
+    currentPhoto=null;guestPrintCount=0;$('download-gif').hidden=true;$('photo-result').hidden=true;$('photo-result').removeAttribute('src');$('photo-result-backdrop').hidden=true;$('photo-result-backdrop').removeAttribute('src');$('result-banner').hidden=true;$('result-actions').hidden=true;$('return-time').textContent='';
     if(activeStream){$('webcam').hidden=false;$('camera-tag').hidden=false;$('frame').hidden=!selectedFrame||eventOptions().mode!==1;setState('ready');msg('');}
     else{$('welcome').hidden=false;setState('idle');scheduleCameraRetry();}
   }
@@ -441,12 +418,12 @@
       let droppedStrip=false;
       try{await put('photos',record);}catch(e){if(!record.strip||e?.name!=='QuotaExceededError')throw e;delete record.strip;await put('photos',record);delete currentPhoto.strip;droppedStrip=true;}
       currentPhoto.saved=true;await readLocal();$('save-message').textContent=droppedStrip?'Photo enregistrée. Stockage insuffisant pour la bande supplémentaire.':'Photo enregistrée sur la borne.';$('save-retry').hidden=true;$('emergency-download').hidden=true;msg('');
-      if(guest)toAdmin('saved',{id:record.id});else if(cloudSession)syncPending();return true;
+      if(guest)toAdmin('saved',{id:record.id});return true;
     }catch(e){$('save-message').textContent=safeError(e);$('save-retry').hidden=false;$('emergency-download').hidden=false;msg('Photo non enregistrée : réessayez ou téléchargez-la.');return false;}
   }
   function startReturnTimer(){
     if(returnTimer)clearInterval(returnTimer);
-    if(printing||$('share-dialog').open||state!=='result')return;
+    if(printing||state!=='result')return;
     let secs=prefs.preview;$('return-time').textContent='Retour automatique dans '+secs+' s';
     returnTimer=setInterval(()=>{secs--;$('return-time').textContent='Retour automatique dans '+secs+' s';if(secs<=0)resetResult();},1000);
   }
@@ -471,9 +448,9 @@
   }
   function downloadFile(data,name){const a=document.createElement('a');a.href=data;a.download=name;document.body.append(a);a.click();a.remove();}
   function updateGuestPrint(){
-    const b=$('guest-print');b.hidden=!(guest&&state==='result'&&currentPhoto?.saved&&prefs.guestPrint);
+    const b=$('guest-print');b.hidden=!(guest&&state==='result'&&currentPhoto?.saved&&prefs.guestPrint&&guestPrintCount<prefs.printLimit);
     b.disabled=!!printing||guestPrintCount>=prefs.printLimit;
-    b.textContent=guestPrintCount>=prefs.printLimit?'Impression demandée':'Valider et imprimer';
+    b.textContent='Valider et imprimer';
   }
   // The per-photo limit is shared across windows. Paper stock is no longer tracked.
   function reservePrint(id,guestRequest){
@@ -514,7 +491,7 @@
       await img.decode();if(printing!==job)return;
       if(!auto&&(!isAdmin()||job.epoch!==adminEpoch)){finishPrint();return;}
       const reserved=await reservePrint(p.id,auto);if(printing!==job)return;
-      if(auto)guestPrintCount=reserved.count??guestPrintCount;
+      if(auto){guestPrintCount=reserved.count??guestPrintCount;updateGuestPrint();}
       if(!reserved.ok){finishPrint();if(isAdmin())amsg(reserved.reason);else $('save-message').textContent=reserved.reason;return;}
       if(auto){$('save-message').textContent='Demande d’impression envoyée.';}
       job.timeout=setTimeout(finishPrint,120000);window.print();
@@ -537,11 +514,11 @@
     return new Blob([...parts,...central,e.a],{type:'application/zip'});
   }
   function mergedPhotos(){
-    const map=new Map();for(const p of cloudPhotos)map.set(p.id,{...p,remote:true});for(const p of localPhotos){const r=map.get(p.id);map.set(p.id,{...p,remote:!!r||!!p.synced,local:true});}return [...map.values()].sort((a,b)=>b.timestamp-a.timestamp);
+    return [...localPhotos].sort((a,b)=>b.timestamp-a.timestamp);
   }
   function allEvents(){
     const map=new Map(events.map(e=>[e.id,e]));
-    for(const p of cloudPhotos){const id=p.eventId||LEGACY;if(!map.has(id))map.set(id,{id,name:p.eventName||'Anciennes photos',remote:true});}
+    for(const p of localPhotos){const id=p.eventId||LEGACY;if(!map.has(id))map.set(id,{id,name:p.eventName||'Anciennes photos'});}
     return [...map.values()].sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
   }
   function photosFor(id){return mergedPhotos().filter(p=>(p.eventId||LEGACY)===id);}
@@ -550,12 +527,12 @@
     const selector=$('gallery-event'),old=selector.value,items=allEvents();
     selector.replaceChildren();for(const e of items)selector.append(new Option(e.name,e.id));
     selector.value=items.some(e=>e.id===old)?old:activeEvent?.id||items[0]?.id||'';
-    const list=photosFor(selector.value),pending=list.filter(p=>p.local&&!p.synced).length;$('gallery-summary').textContent=list.length+' photo'+(list.length===1?'':'s')+' · '+pending+' à synchroniser';
+    const list=photosFor(selector.value);$('gallery-summary').textContent=list.length+' photo'+(list.length===1?'':'s');
     const grid=$('gallery-grid');grid.replaceChildren();
     for(const p of list.slice(0,galleryShown)){
       const card=document.createElement('article');card.className='gallery-item';
       const image=document.createElement('img');image.src=p.image;image.alt='Photo de l’événement';image.loading='lazy';const copy=document.createElement('div');copy.className='gallery-item-info';
-      const date=document.createElement('small');date.textContent=new Date(p.timestamp).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'})+' · '+(p.remote?'En ligne':'Local');
+      const date=document.createElement('small');date.textContent=new Date(p.timestamp).toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'short'});
       const actions=document.createElement('div');actions.className='gallery-actions';
       const btn=(name,fn,cls='')=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.className=cls;b.onclick=fn;return b;};
       actions.append(btn('Télécharger',()=>{ensureAdmin();downloadFile(p.image,'djice_'+p.timestamp+'.jpg');}),btn('Imprimer',()=>printPhoto(p)),btn('Supprimer',()=>deleteImage(p),'danger'));
@@ -573,10 +550,9 @@
     $('gallery-more').hidden=list.length<=galleryShown;
   }
   async function deleteImage(p){
-    ensureAdmin();if(syncBusy){amsg('Attendez la fin de la synchronisation avant de supprimer une photo.');return;}
-    if((p.remote||p.synced)&&(!cloudSession||!online())){amsg('Connectez la sauvegarde en ligne avant de supprimer une photo synchronisée.');return;}
-    if(!confirm('Supprimer définitivement cette photo'+(p.remote?' localement et en ligne':' de cet appareil')+' ?'))return;
-    try{if(p.remote||p.synced)await cloud.erase(p.id);if(p.local)await remove('photos',p.id);cloudPhotos=cloudPhotos.filter(x=>x.id!==p.id);await readLocal();renderGallery();amsg('Photo supprimée.');}catch(e){amsg('Suppression non confirmée. Aucune autre photo n’a été modifiée.');}
+    ensureAdmin();
+    if(!confirm('Supprimer définitivement cette photo de cet appareil ?'+(p.synced?' Une éventuelle copie en ligne restera conservée.':'')))return;
+    try{await remove('photos',p.id);await readLocal();renderGallery();amsg('Photo supprimée de cet appareil.');}catch(e){amsg('Suppression non confirmée. Aucune autre photo n’a été modifiée.');}
   }
   function makeListRow(title,detail,buttons,image){
     const row=document.createElement('div');row.className='list-row';
@@ -609,9 +585,9 @@
     const list=$('custom-frame-list');list.replaceChildren();for(const f of customFrames)list.append(makeListRow(f.name,'Cadre personnalisé',[['Retirer',async()=>{ensureAdmin();if(!confirm('Retirer ce cadre personnalisé ? Les photos déjà prises restent intactes.'))return;try{await remove('frames',f.id);if(selectedFrame?.id===f.id)setFrame(null);await readLocal();renderCustomFrames();renderFrameVisibility();renderFrames();amsg('Cadre retiré.');}catch(e){amsg(safeError(e));}},'danger']],f.src));
     if(!customFrames.length){const p=document.createElement('p');p.className='muted';p.textContent='Aucun cadre personnalisé ajouté.';list.append(p);}
   }
-  function hydratePrefs(){$('setting-print-format').value=prefs.printFormat;$('gallery-print-format').value=prefs.printFormat;$('setting-animations').checked=prefs.animations;$('setting-sound').checked=prefs.sound;$('setting-volume').value=prefs.volume;$('setting-autoprint').checked=prefs.guestPrint;$('setting-print-limit').value=String(prefs.printLimit);$('setting-print-quality').value=prefs.printQuality;$('setting-reconnect').checked=prefs.reconnect;$('setting-kiosk').checked=prefs.kiosk;$('setting-share').checked=prefs.share;$('setting-countdown').value=prefs.countdown;$('setting-preview').value=prefs.preview;$('setting-mirror').value=String(prefs.mirror);$('setting-flash').checked=prefs.flash;$('camera-select').value=prefs.cameraId;refreshCameras();}
-  function refreshAdmin(){if(!isAdmin())return;renderGallery();renderEventList();renderCustomFrames();renderFrameVisibility();hydratePrefs();renderStats();updateCloudUI();}
-  function showTab(name){if(!isAdmin())return;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+name);if(name==='gallery')renderGallery();if(name==='stats')renderStats();if(name==='diagnostic')runDiagnostics();if(name==='sync'&&!cloudSession&&online())prepareCloud();}
+  function hydratePrefs(){$('setting-print-format').value=prefs.printFormat;$('gallery-print-format').value=prefs.printFormat;$('setting-animations').checked=prefs.animations;$('setting-sound').checked=prefs.sound;$('setting-volume').value=prefs.volume;$('setting-autoprint').checked=prefs.guestPrint;$('setting-print-limit').value=String(prefs.printLimit);$('setting-print-quality').value=prefs.printQuality;$('setting-reconnect').checked=prefs.reconnect;$('setting-kiosk').checked=prefs.kiosk;$('setting-countdown').value=prefs.countdown;$('setting-preview').value=prefs.preview;$('setting-mirror').value=String(prefs.mirror);$('setting-flash').checked=prefs.flash;$('camera-select').value=prefs.cameraId;refreshCameras();}
+  function refreshAdmin(){if(!isAdmin())return;renderGallery();renderEventList();renderCustomFrames();renderFrameVisibility();hydratePrefs();renderStats();}
+  function showTab(name){if(!isAdmin())return;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+name);if(name==='gallery')renderGallery();if(name==='stats')renderStats();if(name==='diagnostic')runDiagnostics();}
   function openAdmin(){
     if(guest||!db||$('admin-dialog').open)return;
     $('admin-dialog').show();
@@ -620,91 +596,8 @@
     amsg('');
     galleryShown=48;
     refreshAdmin();showTab('gallery');
-    if(cloudSession){startCloudWatch();syncPending();}else if(online())prepareCloud();
     updatePublicUI();publicState();updateCapture();
   }
-  function cloudError(e,stage='connexion'){
-    const code=typeof e?.code==='string'&&/^[a-z0-9_/.\-]{1,100}$/i.test(e.code)?e.code:(stage==='module'?'chargement-module':(typeof e?.name==='string'&&/^[A-Za-z]+Error$/.test(e.name)?e.name:'erreur-connexion'));
-    const messages={
-      'auth/popup-blocked':'Le navigateur a bloqué la fenêtre Google. Autorisez les fenêtres pop-up pour ce site, puis réessayez.',
-      'auth/popup-closed-by-user':'La fenêtre Google a été fermée. Réessayez en laissant la fenêtre ouverte.',
-      'auth/cancelled-popup-request':'Une autre fenêtre Google est déjà ouverte. Fermez-la puis réessayez.',
-      'auth/unauthorized-domain':'Le domaine du site n’est pas encore autorisé par Firebase. Rechargez la page et réessayez.',
-      'auth/operation-not-allowed':'La connexion Google n’est pas activée côté Firebase.',
-      'auth/network-request-failed':'Firebase est inaccessible. Vérifiez Internet, les bloqueurs de contenu et réessayez.',
-      'auth/web-storage-unsupported':'Le navigateur bloque le stockage nécessaire à Google. Ouvrez le site dans Chrome ou Edge, hors navigation privée.',
-      'auth/operation-not-supported-in-this-environment':'Ouvrez directement le site dans Chrome ou Edge plutôt que dans une application intégrée.',
-      'auth/invalid-api-key':'La configuration Firebase du site doit être vérifiée.',
-      'auth/api-key-not-valid.-please-pass-a-valid-api-key.':'La clé Firebase est refusée par Google. Vérifiez la clé et sa configuration dans Google Cloud.',
-      'auth/invalid-credential':'Identifiants refusés. Vérifiez le compte utilisé.',
-      'auth/user-disabled':'Ce compte est désactivé.',
-      'auth/internal-error':'Google n’a pas pu démarrer la connexion. Réessayez dans Chrome ou Edge.',
-      'permission-denied':'Ce compte n’a pas accès à la galerie DJ ICE. Sélectionnez votre compte Google administrateur.',
-      'unavailable':'La connexion à la galerie est momentanément indisponible.',
-      'chargement-module':'Impossible de charger le service de connexion Google. Vérifiez Internet ou les bloqueurs de contenu, puis rechargez le site.',
-      'SecurityError':'Le navigateur refuse l’ouverture de la connexion Google. Ouvrez le site dans un onglet Chrome ou Edge normal.',
-      'TypeError':'Une erreur technique empêche le démarrage de Google.',
-      'erreur-connexion':'Une erreur technique empêche la connexion Google.'
-    };
-    const raw=typeof e?.message==='string'?e.message:typeof e==='string'?e:'';
-    const details=raw.replace(/https?:\/\/[^\s]+/g,'[adresse]').replace(/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g,'[e-mail]').replace(/[A-Za-z0-9_-]{32,}/g,'[identifiant]').replace(/[\r\n]+/g,' ').slice(0,200);
-    return (messages[code]||'Connexion impossible. Réessayez avec le compte administrateur dans Chrome ou Edge.')+' (Code : '+code+')'+((code==='TypeError'||code==='SecurityError'||code==='erreur-connexion'||code==='chargement-module')&&details?' — '+details:'');
-  }
-  async function prepareCloud(){
-    if(cloud||cloudSession||!online())return !!cloud;
-    if(cloudPreparing)return cloudPreparing;
-    cloudLoadFailed=false;
-    cloudPreparing=(async()=>{
-      try{
-        const module=await import('./booth-cloud.js?v=pro10');
-        await module.ready();
-        cloud=module;
-        return true;
-      }catch(e){cloudLoadFailed=true;console.warn('DJ ICE: chargement de la connexion',e?.code||e?.name||'inconnu');if(isAdmin()&&!$('tab-sync').hidden)amsg(cloudError(e,'module'));return false;}
-      finally{cloudPreparing=null;updateCloudUI();}
-    })();
-    updateCloudUI();return cloudPreparing;
-  }
-  async function connectCloud(method,email,password){
-    ensureAdmin();if(!online()){amsg('Connexion Internet nécessaire pour ouvrir la sauvegarde en ligne.');return;}
-    if(cloudBusy)return;
-    if(!cloud){
-      const ready=await prepareCloud();
-      if(ready&&isAdmin())amsg('Connexion prête : cliquez de nouveau sur le bouton pour ouvrir Google.');
-      return;
-    }
-    const session=adminEpoch;cloudBusy=true;updateCloudUI();amsg('Connexion sécurisée… choisissez votre compte dans la fenêtre Google.');
-    try{
-      // Do not await any network or SDK setup before opening Google's popup.
-      await cloud.connect(method,email,password);
-      if(session!==adminEpoch||!isAdmin()){await cloud.disconnect();return;}
-      cloudSession=true;cloudWatchError=false;amsg('Sauvegarde en ligne connectée. Les photos locales seront synchronisées.');updateCloudUI();updateHeader();startCloudWatch();syncPending();
-    }catch(e){cloudSession=false;if(cloud)await cloud.disconnect().catch(()=>{});if(isAdmin()){console.warn('DJ ICE: connexion',e?.code||e?.name||'inconnu');amsg(cloudError(e));}updateCloudUI();updateHeader();}
-    finally{cloudBusy=false;updateCloudUI();$('cloud-password').value='';}
-  }
-  function stopCloudWatch(){if(cloudUnsub){cloudUnsub();cloudUnsub=null;}cloudPhotos=[];}
-  function startCloudWatch(){
-    if(!cloudSession||!cloud||!isAdmin())return;
-    stopCloudWatch();cloudUnsub=cloud.watch(photos=>{if(!isAdmin())return;cloudPhotos=photos.filter(p=>isImage(p.image)&&typeof p.id==='string'&&Number.isFinite(p.timestamp));cloudWatchError=false;renderGallery();renderStats();updateCloudUI();},()=>{cloudWatchError=true;updateCloudUI();amsg('Le chargement des photos en ligne a échoué. Les photos locales restent accessibles.');});
-  }
-  function updateCloudUI(){
-    publicState();updateShareButton();if(!isAdmin())return;
-    $('cloud-state').textContent=cloudSession?(cloudWatchError?'Connecté — galerie distante indisponible':online()?'Compte connecté — sauvegarde active':'Compte connecté — attente d’Internet'):(cloudPreparing?'Préparation de la connexion sécurisée…':cloud?'Connexion Google prête. Les photos restent sur cette borne jusqu’à la connexion.':cloudLoadFailed?'Chargement de Firebase impossible : les photos restent sur cette borne.':'Non connecté : les photos restent sur cette borne.');
-    $('revoke-shares').disabled=!cloudSession||!online();
-    const google=$('google-login');google.hidden=cloudSession;google.disabled=cloudBusy||!!cloudPreparing;
-    google.textContent=cloudBusy?'Connexion en cours…':cloudPreparing?'Préparation de Google…':cloudLoadFailed?'Réessayer le chargement':'Connexion Google';
-    $('email-login-wrap').hidden=cloudSession;$('cloud-logout').hidden=!cloudSession;$('cloud-sync').hidden=!cloudSession;
-  }
-  async function syncPending(){
-    if(!cloudSession||!cloud||!online())return;if(syncBusy){syncAgain=true;return;}syncBusy=true;syncAgain=false;
-    try{
-      const pending=(await all('photos')).filter(p=>!p.synced&&isImage(p.image));
-      let done=0;for(const p of pending){if(!cloudSession||!online())break;try{await cloud.save(p);const current=await get('photos',p.id);if(current)await put('photos',{...current,synced:true});done++;$('sync-progress').textContent=done+' / '+pending.length+' photo(s) synchronisée(s).';}catch(e){$('sync-progress').textContent='Synchronisation interrompue. Les photos restent enregistrées localement.';break;}}
-      await readLocal();if(isAdmin())renderGallery();
-    }catch(e){$('sync-progress').textContent='Sauvegarde indisponible. Les photos restent locales.';}
-    finally{syncBusy=false;if(syncAgain&&cloudSession&&online())syncPending();}
-  }
-  async function disconnectCloud(){cloudSession=false;stopCloudWatch();if(cloud)await cloud.disconnect().catch(()=>{});updateCloudUI();updateHeader();renderGallery();amsg('Sauvegarde déconnectée. Les photos locales sont conservées.');}
   async function addCustomFrame(file,name){
     if(file.type!=='image/png'||file.size>12*1024*1024)throw Error('PNG de moins de 12 Mo requis.');
     if(customFrames.length>=40)throw Error('Maximum de 40 cadres personnalisés.');
@@ -731,7 +624,7 @@
   async function runDiagnostics(){
     if(!isAdmin()||$('diag-test-camera').disabled||$('diag-run').disabled)return;const revision=++diagnosticRevision,b=$('diag-run');b.disabled=true;
     const report=(...args)=>diagStatus(...args,revision);
-    for(const key of ['camera','storage','cloud','offline'])report(key,'idle','Vérification…','Contrôle en cours.');
+    for(const key of ['camera','storage','offline'])report(key,'idle','Vérification…','Contrôle en cours.');
     const checks=[
       (async()=>{try{
         if(!navigator.mediaDevices?.getUserMedia){report('camera','bad','Caméra indisponible','Navigateur sans accès à la caméra.');return;}
@@ -743,19 +636,15 @@
         else report('camera','warn',count?count+' caméra(s) détectée(s)':'Caméra non vérifiée','Cliquez sur Tester la caméra pour confirmer le démarrage.');
       }catch{report('camera','warn','Caméra non vérifiée','Cliquez sur Tester la caméra.');}})(),
       (async()=>{try{
-        await checkStorage();let detail=localPhotos.length+' photo(s) locale(s), '+localPhotos.filter(p=>!p.synced).length+' en attente.';
+        await checkStorage();let detail=localPhotos.length+' photo(s) locale(s).';
         let estimate;try{estimate=await navigator.storage?.estimate?.();}catch{}
         if(estimate&&Number.isFinite(estimate.quota)&&Number.isFinite(estimate.usage)){const remaining=Math.max(0,estimate.quota-estimate.usage);detail+=' Espace estimé : '+formatBytes(remaining)+' disponibles pour le site.';report('storage',remaining<50*1024*1024?'warn':'ok',remaining<50*1024*1024?'Espace faible':'Écriture réussie',detail);}
         else report('storage','ok','Écriture réussie',detail+' Capacité totale non accessible.');
       }catch{report('storage','bad','Écriture impossible','Libérez de l’espace ou exportez les photos. Ne videz pas les données du navigateur.');}})(),
-      (async()=>{if(!online()){report('cloud','warn','Hors connexion','Les photos restent sur cette borne.');return;}
-        if(!cloudSession||!cloud){report('cloud','warn','Non connecté','Connectez votre compte dans Synchronisation.');return;}
-        try{await Promise.race([cloud.checkConnection(),wait(8000).then(()=>{throw Error('Délai dépassé');})]);report('cloud','ok','Accès Firebase vérifié','Test de lecture réussi. Aucune photo de test envoyée.');}catch{report('cloud','bad','Accès non confirmé','Vérifiez Internet et la connexion Google.');}
-      })(),
       (async()=>{try{
-        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro31')===true;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro31');let ready=false;
-        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro31','booth.css?v=pro31','booth-studio.js?v=pro13','booth-tools.js?v=pro8','qr.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
+        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro32')===true;
+        const cache=cacheNames.find(k=>k==='djice-booth-pro32');let ready=false;
+        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro32','booth.css?v=pro32','booth-studio.js?v=pro13','booth-tools.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -782,43 +671,24 @@
     if(!isAdmin())return;
     const list=allEvents(),sel=$('stats-event'),old=sel.value;sel.replaceChildren();for(const e of list)sel.append(new Option(e.name,e.id));
     sel.value=list.some(e=>e.id===old)?old:activeEvent?.id||list[0]?.id||'';
-    const photos=photosFor(sel.value);$('stats-total').textContent=photos.length;$('stats-synced').textContent=photos.filter(p=>p.remote||p.synced).length;$('stats-local').textContent=photos.filter(p=>p.local&&!p.synced&&!p.remote).length;$('stats-gif').textContent=photos.filter(p=>isGIF(p.gif)).length;
+    const photos=photosFor(sel.value);$('stats-total').textContent=photos.length;$('stats-gif').textContent=photos.filter(p=>isGIF(p.gif)).length;
     const frames=new Map();for(const p of photos){const name=p.frameUsed&&p.frameUsed!=='aucun'?p.frameUsed:'Sans cadre';frames.set(name,(frames.get(name)||0)+1);}
     const rows=$('stats-frames');rows.replaceChildren();for(const [name,count] of [...frames].sort((a,b)=>b[1]-a[1]).slice(0,10))rows.append(makeListRow(name,count+' photo(s)',[]));if(!frames.size)rows.textContent='Aucune photo pour cet événement.';
-  }
-  function clearShare(){
-    clearTimeout(shareTimeout);shareTimeout=null;shareRequest++;shareLink='';$('share-qr').hidden=true;$('share-qr').width=1;$('share-copy').hidden=true;$('share-status').textContent='';
-    if(currentPhoto?.saved&&state==='result')startReturnTimer();
-  }
-  async function requestQR(){
-    if(state!=='result'||!currentPhoto?.saved||!prefs.share||!canShare()||!online()||$('share-dialog').open)return;
-    if(!confirm('Créer un lien temporaire pour cette photo ? Toute personne possédant le lien pourra la télécharger pendant 15 minutes.'))return;
-    const photo=currentPhoto,request=++shareRequest;
-    if(returnTimer)clearInterval(returnTimer);returnTimer=null;$('return-time').textContent='';$('share-status').textContent='Création du lien chiffré…';showDialog('share-dialog');shareTimeout=setTimeout(()=>closeDialog('share-dialog'),90000);
-    try{
-      const url=await requestGuestShare(photo.id);
-      if(request!==shareRequest||!$('share-dialog').open)return;
-      shareLink=url;window.DJICEQR($('share-qr'),shareLink);$('share-qr').hidden=false;$('share-copy').hidden=false;$('share-status').textContent='Scannez ce code pour télécharger votre photo JPEG.';
-    }catch(e){if(request===shareRequest)$('share-status').textContent=e?.code==='permission-denied'?'Partage QR non activé dans Firebase. Demandez à DJ ICE de suivre les instructions dans Synchronisation.':'Impossible de créer le lien. Vérifiez Internet et la connexion de la borne.';}
   }
   function bindForm(id,fn){$(id).addEventListener('submit',async e=>{e.preventDefault();const button=e.currentTarget.querySelector('button[type=submit]');button.disabled=true;try{await fn();}catch(err){amsg(err?.message&&err.message.length<140?err.message:safeError(err));}finally{button.disabled=false;}});}
   function bind(){
     bindPublicBridge();
     $('public-open').onclick=openPublic;$('public-close').onclick=closePublic;
-    for(const id of ['frames-dialog','filters-dialog','share-dialog'])$(id).addEventListener('close',()=>{if(publicSettingsPending)schedulePublicSettings();});
+    for(const id of ['frames-dialog','filters-dialog'])$(id).addEventListener('close',()=>{if(publicSettingsPending)schedulePublicSettings();});
     $('guest-print').onclick=()=>requestPrint(currentPhoto,true);
     $('diag-run').onclick=runDiagnostics;$('diag-test-camera').onclick=testDiagnosticCamera;
     $('enable-camera').onclick=()=>{if(prefs.sound)tools.enableSound();initCamera();};
     navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(guest&&cameraWanted&&!activeStream&&state==='idle'&&prefs.reconnect){cameraRetryCount=0;scheduleCameraRetry();}});
-    $('share-current').onclick=requestQR;$('share-close').onclick=()=>closeDialog('share-dialog');$('share-dialog').addEventListener('close',clearShare);
-    $('share-copy').onclick=async()=>{if(!shareLink)return;try{await navigator.clipboard.writeText(shareLink);$('share-status').textContent='Lien copié.';}catch{$('share-status').textContent='Copie indisponible. Scannez le QR code.';}};
     $('download-gif').onclick=()=>{if(state==='result'&&isGIF(currentPhoto?.gif))downloadFile(currentPhoto.gif,'DJ_ICE_'+currentPhoto.timestamp+'.gif');};
     $('stats-event').onchange=renderStats;
     $('test-sound').onclick=()=>{ensureAdmin();tools.enableSound();setTimeout(()=>tools.beep('tick',Number($('setting-volume').value)),100);};
-    bindForm('share-settings-form',async()=>{ensureAdmin();const enable=$('setting-share').checked;if(enable&&!confirm('Activer le partage volontaire de photos par lien chiffré ? Les règles Firebase doivent être configurées au préalable.')){$('setting-share').checked=prefs.share;return;}prefs=safePrefs({...prefs,share:enable});await config('prefs',prefs);updateShareButton();amsg(enable?'Partage activé sur cette borne. Vérifiez les règles Firebase avec une photo test.':'Partage désactivé sur cette borne.');});
-    $('revoke-shares').onclick=async()=>{ensureAdmin();if(!cloudSession||!online()||!confirm('Révoquer tous les liens temporaires ? Les photos d’origine seront conservées.'))return;const b=$('revoke-shares');b.disabled=true;try{const n=await cloud.revokeShares();amsg(n+' lien(s) révoqué(s).');}catch{amsg('Révocation non confirmée. Vérifiez les règles de partage Firebase.');}finally{b.disabled=false;}};
     $('capture').onclick=startCountdown;$('cancel-sequence').onclick=()=>{if(state==='countdown')cancelSequence();};$('retake').onclick=resetResult;
-    $('save-retry').onclick=async()=>{if(await savePhoto()){$('retake').disabled=false;updateShareButton();startReturnTimer();}};
+    $('save-retry').onclick=async()=>{if(await savePhoto()){$('retake').disabled=false;updateGuestPrint();startReturnTimer();}};
     $('emergency-download').onclick=()=>{if(!currentPhoto)return;downloadFile(currentPhoto.image,'djice_photo_recuperee.jpg');if(confirm('Photo téléchargée. Avez-vous vérifié le fichier avant de revenir à la caméra ?')){currentPhoto.saved=true;resetResult();}};
     $('frames-open').onclick=()=>{renderFrames();showDialog('frames-dialog');};$('filters-open').onclick=()=>{renderFilters();showDialog('filters-dialog');};
     document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeDialog(b.dataset.close));
@@ -839,13 +709,11 @@
     bindForm('frame-form',async()=>{ensureAdmin();const file=$('new-frame-file').files[0],name=$('new-frame-name').value.trim();if(!file||!name)return;await addCustomFrame(file,name);$('frame-form').reset();amsg('Cadre ajouté sur cette borne.');});
     bindForm('settings-form',async()=>{ensureAdmin();const changed=prefs.cameraId!==$('camera-select').value;const autoPrint=$('setting-autoprint').checked,kiosk=$('setting-kiosk').checked;if(autoPrint&&!prefs.autoPrint&&!confirm('Activer l’impression après validation des invités ? Testez d’abord votre imprimante.')){$('setting-autoprint').checked=false;return;}
       prefs=safePrefs({...prefs,countdown:Number($('setting-countdown').value),preview:Number($('setting-preview').value),mirror:$('setting-mirror').value==='true',flash:$('setting-flash').checked,cameraId:$('camera-select').value,animations:$('setting-animations').checked,sound:$('setting-sound').checked,volume:Number($('setting-volume').value),autoPrint,guestPrint:autoPrint,printLimit:Number($('setting-print-limit').value),printQuality:$('setting-print-quality').value,reconnect:$('setting-reconnect').checked,kiosk,printFormat:$('setting-print-format').value});await config('prefs',prefs);$('gallery-print-format').value=prefs.printFormat;applyPrefs();$('webcam').style.transform=prefs.mirror?'scaleX(-1)':'';if(changed&&activeStream)await initCamera();amsg('Réglages enregistrés.');});
-    $('google-login').onclick=()=>connectCloud('google');bindForm('email-login',()=>connectCloud('email',$('cloud-email').value,$('cloud-password').value));
-    $('cloud-logout').onclick=()=>{ensureAdmin();disconnectCloud();};$('cloud-sync').onclick=()=>{ensureAdmin();syncPending();startCloudWatch();};
-    window.addEventListener('online',()=>{updateHeader();updateCloudUI();if(cloudSession)syncPending();else if(isAdmin())prepareCloud();});
-    window.addEventListener('offline',()=>{updateHeader();updateCloudUI();});
+    window.addEventListener('online',updateHeader);
+    window.addEventListener('offline',updateHeader);
     document.addEventListener('keydown',e=>{if(e.code==='Space'&&!document.querySelector('dialog[open]')&&!['INPUT','SELECT','TEXTAREA','BUTTON'].includes(document.activeElement?.tagName)&&state==='ready'){e.preventDefault();startCountdown();}});
     $('webcam').addEventListener('loadeddata',updateCapture);
-    window.addEventListener('pagehide',()=>{closing=true;cameraWanted=false;clearTimeout(cameraRetryTimer);cameraGeneration++;clearSequence();stopCamera();stopCloudWatch();});
+    window.addEventListener('pagehide',()=>{closing=true;cameraWanted=false;clearTimeout(cameraRetryTimer);cameraGeneration++;clearSequence();stopCamera();});
   }
   async function start(){
     bind();
@@ -866,7 +734,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro31',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro32',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();
