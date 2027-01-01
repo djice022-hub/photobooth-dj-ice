@@ -1,10 +1,10 @@
 'use strict';
 (()=>{
   const FORMATS={
-    standard:{label:'10 × 15 cm — paysage',mm:[150,100],px:[1800,1200]},
+    standard:{label:'10 × 15 cm (4 × 6 pouces) — paysage',mm:[152.4,101.6],px:[1800,1200]},
     square:{label:'10 × 10 cm — carré',mm:[100,100],px:[1200,1200]},
     strip:{label:'5 × 15 cm — bande',mm:[50,150],px:[600,1800]},
-    strips:{label:'10 × 15 cm — deux bandes à découper',mm:[100,150],px:[1200,1800]}
+    strips:{label:'10 × 15 cm (4 × 6 pouces) — deux bandes à découper',mm:[101.6,152.4],px:[1200,1800]}
   };
   const formatKey=key=>Object.prototype.hasOwnProperty.call(FORMATS,key)?key:'standard';
   const create=(w,h)=>{const canvas=document.createElement('canvas');canvas.width=w;canvas.height=h;return canvas;};
