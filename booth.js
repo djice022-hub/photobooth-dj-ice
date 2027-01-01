@@ -28,7 +28,7 @@
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro27');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro28');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -653,18 +653,7 @@
   }
   function renderEventList(){
     const list=$('event-list');list.replaceChildren();for(const e of events){const active=e.id===activeEvent?.id;
-      list.append(makeListRow(e.name,active?'Événement actif':photosFor(e.id).length+' photo(s)',active?[]:[['Activer',async()=>{try{ensureAdmin();if(state==='result'){resetResult();if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}}await config('activeEvent',e.id);activeEvent=e;updateHeader();eventAppearance();renderEventList();hydrateEventOptions();renderFrameVisibility();renderGallery();amsg('Événement actif : '+e.name);}catch(x){amsg(safeError(x));}}]]));}
-  }
-  function hydrateEventOptions(){
-    const options=eventOptions();$('event-settings-name').textContent=activeEvent?.name||'';
-    $('event-mode').value=String(options.mode);$('event-caption').value=options.caption;$('event-date').value=options.date;
-    $('event-logo').value='';$('event-logo-remove').checked=false;
-    const preview=$('event-logo-preview');preview.hidden=!options.logo;if(options.logo)preview.src=options.logo;else preview.removeAttribute('src');
-    $('event-logo-remove-label').hidden=!options.logo;
-    $('welcome-setting-title').value=options.welcomeTitle;$('welcome-setting-message').value=options.welcomeMessage;
-    $('welcome-setting-bg').value=options.welcomeBg;$('welcome-setting-accent').value=options.welcomeAccent;$('welcome-use-logo').checked=options.welcomeLogo;
-    $('welcome-setting-image').value='';$('welcome-remove-image').checked=false;$('welcome-remove-label').hidden=!options.welcomeImage;
-    const bg=$('welcome-image-preview');bg.hidden=!options.welcomeImage;if(options.welcomeImage)bg.src=options.welcomeImage;else bg.removeAttribute('src');
+      list.append(makeListRow(e.name,active?'Événement actif':photosFor(e.id).length+' photo(s)',active?[]:[['Activer',async()=>{try{ensureAdmin();if(state==='result'){resetResult();if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}}await config('activeEvent',e.id);activeEvent=e;updateHeader();eventAppearance();renderEventList();renderFrameVisibility();renderGallery();amsg('Événement actif : '+e.name);}catch(x){amsg(safeError(x));}}]]));}
   }
   function renderFrameVisibility(){
     $('frame-event-name').textContent=activeEvent?.name||'';
@@ -683,25 +672,12 @@
 ...$('frame-visibility-grid').querySelectorAll('input[type=checkbox]')];
     $('frame-visible-count').textContent=checks.filter(c=>c.checked).length+' cadre(s) proposé(s) sur '+checks.length+' · Sans cadre reste disponible.';
   }
-  async function logoFromFile(file){
-    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>8*1024*1024)throw Error('Logo PNG, JPEG ou WebP de moins de 8 Mo requis.');
-    const u=URL.createObjectURL(file);
-    try{const img=new Image();img.src=u;await img.decode();const size=Math.min(1,420/img.naturalWidth,160/img.naturalHeight);
-      const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*size));c.height=Math.max(1,Math.round(img.naturalHeight*size));
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);const data=c.toDataURL('image/png');if(data.length>500000)throw Error('Logo trop volumineux.');return data;
-    }finally{URL.revokeObjectURL(u);}
-  }
   function renderCustomFrames(){
     const list=$('custom-frame-list');list.replaceChildren();for(const f of customFrames)list.append(makeListRow(f.name,'Cadre personnalisé',[['Retirer',async()=>{ensureAdmin();if(!confirm('Retirer ce cadre personnalisé ? Les photos déjà prises restent intactes.'))return;try{await remove('frames',f.id);if(selectedFrame?.id===f.id)setFrame(null);await readLocal();renderCustomFrames();renderFrameVisibility();renderFrames();amsg('Cadre retiré.');}catch(e){amsg(safeError(e));}},'danger']],f.src));
     if(!customFrames.length){const p=document.createElement('p');p.className='muted';p.textContent='Aucun cadre personnalisé ajouté.';list.append(p);}
   }
-  async function backgroundFromFile(file){
-    if(!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('Image JPG, PNG ou WebP de moins de 12 Mo requise.');
-    const u=URL.createObjectURL(file);
-    try{const img=new Image();img.src=u;await img.decode();const k=Math.min(1,1600/img.naturalWidth,900/img.naturalHeight);const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.naturalWidth*k));c.height=Math.max(1,Math.round(img.naturalHeight*k));const ctx=c.getContext('2d',{alpha:false});ctx.drawImage(img,0,0,c.width,c.height);for(const q of [.85,.7,.5]){const data=c.toDataURL('image/jpeg',q);if(data.length<=750000)return data;}throw Error('Image trop volumineuse.');}finally{URL.revokeObjectURL(u);}
-  }
   function hydratePrefs(){$('setting-print-format').value=prefs.printFormat;$('gallery-print-format').value=prefs.printFormat;$('setting-animations').checked=prefs.animations;$('setting-sound').checked=prefs.sound;$('setting-volume').value=prefs.volume;$('setting-autoprint').checked=prefs.guestPrint;$('setting-print-limit').value=String(prefs.printLimit);$('setting-print-quality').value=prefs.printQuality;$('setting-reconnect').checked=prefs.reconnect;$('setting-kiosk').checked=prefs.kiosk;$('setting-share').checked=prefs.share;$('setting-countdown').value=prefs.countdown;$('setting-preview').value=prefs.preview;$('setting-mirror').value=String(prefs.mirror);$('setting-flash').checked=prefs.flash;$('camera-select').value=prefs.cameraId;refreshCameras();}
-  function refreshAdmin(){if(!isAdmin())return;renderGallery();renderEventList();hydrateEventOptions();renderCustomFrames();renderFrameVisibility();hydratePrefs();renderStats();updateSlideUI();updateCloudUI();}
+  function refreshAdmin(){if(!isAdmin())return;renderGallery();renderEventList();renderCustomFrames();renderFrameVisibility();hydratePrefs();renderStats();updateSlideUI();updateCloudUI();}
   function showTab(name){if(!isAdmin())return;document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===name)));document.querySelectorAll('.tab-panel').forEach(p=>p.hidden=p.id!=='tab-'+name);if(name==='gallery')renderGallery();if(name==='stats')renderStats();if(name==='diagnostic')runDiagnostics();if(name==='sync'&&!cloudSession&&online())prepareCloud();}
   function openAdmin(){
     if(guest||!db||$('admin-dialog').open)return;
@@ -846,9 +822,9 @@
         try{await Promise.race([cloud.checkConnection(),wait(8000).then(()=>{throw Error('Délai dépassé');})]);report('cloud','ok','Accès Firebase vérifié','Test de lecture réussi. Aucune photo de test envoyée.');}catch{report('cloud','bad','Accès non confirmé','Vérifiez Internet et la connexion Google.');}
       })(),
       (async()=>{try{
-        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro27')===true;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro27');let ready=false;
-        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro27','booth.css?v=pro27','booth-studio.js?v=pro13','booth-tools.js?v=pro8','qr.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
+        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro28')===true;
+        const cache=cacheNames.find(k=>k==='djice-booth-pro28');let ready=false;
+        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro28','booth.css?v=pro28','booth-studio.js?v=pro13','booth-tools.js?v=pro8','qr.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -972,16 +948,7 @@
     document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
     $('gallery-event').onchange=()=>{galleryShown=48;renderGallery();};$('gallery-more').onclick=()=>{galleryShown+=48;renderGallery();};
     $('download-zip').onclick=async()=>{try{ensureAdmin();const list=photosFor($('gallery-event').value);if(!list.length){amsg('Aucune photo à télécharger.');return;}const button=$('download-zip');button.disabled=true;amsg('Préparation de l’archive…');await wait(30);try{const blob=zipFiles(list),url=URL.createObjectURL(blob);downloadFile(url,'djice_'+($('gallery-event').value||'photos').slice(0,30)+'.zip');setTimeout(()=>URL.revokeObjectURL(url),60000);amsg('Archive préparée. Vérifiez votre téléchargement.');}finally{button.disabled=false;}}catch(e){amsg('Impossible de créer le ZIP. Téléchargez les photos séparément.');}};
-    bindForm('event-form',async()=>{ensureAdmin();const name=$('new-event-name').value.trim();if(!name)return;if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}await createEvent(name);$('event-form').reset();eventAppearance();renderEventList();hydrateEventOptions();renderFrameVisibility();renderGallery();$('gallery-event').value=activeEvent.id;renderGallery();amsg('Nouvel événement créé et actif.');});
-    bindForm('event-settings-form',async()=>{
-      ensureAdmin();const id=activeEvent.id,epoch=adminEpoch,old=eventOptions();
-      const mode=Number($('event-mode').value),caption=$('event-caption').value.trim().slice(0,60),date=$('event-date').value;
-      const file=$('event-logo').files[0],drop=$('event-logo-remove').checked;
-      const welcomeTitle=$('welcome-setting-title').value.trim(),welcomeMessage=$('welcome-setting-message').value.trim(),welcomeBg=$('welcome-setting-bg').value,welcomeAccent=$('welcome-setting-accent').value,welcomeLogo=$('welcome-use-logo').checked;
-      const bgFile=$('welcome-setting-image').files[0],bgDrop=$('welcome-remove-image').checked;
-      const logo=file?await logoFromFile(file):drop?'':old.logo, welcomeImage=bgFile?await backgroundFromFile(bgFile):bgDrop?'':old.welcomeImage;
-      await saveEventOptions({mode,caption,date,logo,welcomeTitle,welcomeMessage,welcomeBg,welcomeAccent,welcomeLogo,welcomeImage},id,epoch);if(isAdmin()&&adminEpoch===epoch){hydrateEventOptions();amsg('Personnalisation enregistrée pour cet événement.');}
-    });
+    bindForm('event-form',async()=>{ensureAdmin();const name=$('new-event-name').value.trim();if(!name)return;if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}await createEvent(name);$('event-form').reset();eventAppearance();renderEventList();renderFrameVisibility();renderGallery();$('gallery-event').value=activeEvent.id;renderGallery();amsg('Nouvel événement créé et actif.');});
     $('frame-visibility-grid').onchange=updateVisibleCount;
     for(const [id,checked] of [['frames-show-all',true],['frames-hide-all',false]])$(id).onclick=()=>{ensureAdmin();$('frame-visibility-grid').querySelectorAll('input[type=checkbox]').forEach(c=>c.checked=checked);updateVisibleCount();};
     bindForm('frame-visibility-form',async()=>{
@@ -1019,7 +986,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro27').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro28').catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();

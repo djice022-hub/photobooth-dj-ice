@@ -18,7 +18,7 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro27"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro13"></script><script defer src="booth.js?v=pro27"></script>
+  <link rel="stylesheet" href="booth.css?v=pro28"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro13"></script><script defer src="booth.js?v=pro28"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
@@ -93,24 +93,7 @@
         <div class="gallery-footer"><small id="local-status">Photos conservées sur cet appareil.</small><button type="button" id="gallery-more" class="small-btn" hidden>Afficher plus de photos</button></div>
       </section>
       <section id="tab-events" class="tab-panel" hidden><h3>Événements</h3><p>Chaque soirée possède sa galerie. Choisissez l’événement actif avant de prendre des photos.</p><form id="event-form"><label>Nom du nouvel événement<input id="new-event-name" maxlength="80" required placeholder="Mariage, anniversaire…"></label><button type="submit" class="primary">Créer et activer</button></form><div id="event-list" class="admin-list"></div>
-        <div class="admin-block"><h3>Personnaliser l’événement actif</h3><p class="active-event-label" id="event-settings-name"></p>
-          <form id="event-settings-form">
-            <label>Mode de prise de vue<select id="event-mode"><option value="1">Classique · 1 photo</option><option value="3">Photomaton · 3 photos + espace souvenir</option><option value="4">Photomaton · 4 photos</option><option value="6">GIF animé · 6 images rapides</option></select></label>
-            <p class="muted small">En mode photomaton, les prises s’enchaînent automatiquement. Seul le montage final est enregistré dans la galerie. Le GIF est sauvegardé sur cette borne avec une photo JPEG synchronisable.</p>
-            <div class="form-grid"><label>Texte sur la photo (facultatif)<input type="text" id="event-caption" maxlength="60" placeholder="Camille &amp; Alex"></label><label>Date sur la photo (facultative)<input type="date" id="event-date"></label></div>
-            <label>Logo de l’événement (facultatif)<input type="file" id="event-logo" accept="image/png,image/jpeg,image/webp"></label>
-            <img id="event-logo-preview" alt="Logo de l’événement actuel" hidden>
-            <label class="check" id="event-logo-remove-label" hidden><input type="checkbox" id="event-logo-remove"> Retirer le logo actuel</label>
-            <div class="admin-block"><h3>Écran d’accueil de cet événement</h3></div>
-            <label>Titre d’accueil<input type="text" id="welcome-setting-title" maxlength="60" placeholder="À vous de jouer !"></label>
-            <label>Message d’accueil<textarea id="welcome-setting-message" maxlength="160" placeholder="Choisissez votre cadre, prenez la pose et créez votre souvenir."></textarea></label>
-            <div class="form-grid"><label>Couleur de fond<input type="color" id="welcome-setting-bg" value="#0b0910"></label><label>Couleur des boutons<input type="color" id="welcome-setting-accent" value="#f22c80"></label></div>
-            <label>Image de fond (facultative)<input type="file" id="welcome-setting-image" accept="image/png,image/jpeg,image/webp"></label>
-            <img id="welcome-image-preview" alt="Image de fond actuelle" hidden><label class="check" id="welcome-remove-label" hidden><input type="checkbox" id="welcome-remove-image"> Retirer l’image actuelle</label>
-            <label class="check"><input type="checkbox" id="welcome-use-logo"> Utiliser le logo de l’événement sur l’accueil</label>
-            <button type="submit" class="primary">Enregistrer la personnalisation</button>
-          </form><p class="muted small">Ces réglages sont propres à cet événement sur cette borne. Les photos déjà prises restent inchangées.</p>
-        </div></section>
+      </section>
       <section id="tab-frames" class="tab-panel" hidden>
         <h3>Cadres proposés aux invités</h3><p class="active-event-label" id="frame-event-name"></p>
         <p>Choisissez les cadres disponibles pour l’événement actif. Masquer un cadre ne le supprime pas.</p>
