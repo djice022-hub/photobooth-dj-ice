@@ -478,3 +478,23 @@ html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .frame-pose-h
 html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice:empty{display:none}
 
 html.booth-public:has(#photo-result:not([hidden])) .notice:empty{display:none}
+
+/* Impression bord à bord : image préparée aux dimensions exactes du papier. */
+@media print{
+  html,body{
+    margin:0!important;padding:0!important;min-height:0!important;
+    width:100%!important;height:auto!important;overflow:hidden!important;
+  }
+  #print-area{
+    display:block!important;position:relative!important;
+    border:0!important;line-height:0!important;max-width:none!important;
+    max-height:none!important;margin:0!important;padding:0!important;
+    overflow:hidden!important;break-inside:avoid!important;page-break-inside:avoid!important;
+  }
+  #print-area[hidden]{display:none!important}
+  #print-area img{
+    display:block!important;object-fit:fill!important;
+    width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
+    margin:0!important;padding:0!important;border:0!important;
+  }
+}

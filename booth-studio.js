@@ -15,6 +15,15 @@
     const k=Math.min(w/sw,h/sh),dw=sw*k,dh=sh*k;c.drawImage(img,x+(w-dw)/2,y+(h-dh)/2,dw,dh);
     return [x+(w-dw)/2,y+(h-dh)/2,dw,dh];
   }
+  // Impression à fond perdu : rogner au centre plutôt que créer des marges.
+  function cover(c,img,x,y,w,h){
+    const [sw,sh]=dims(img);if(!sw||!sh||!w||!h)throw Error('Image non disponible.');
+    const ratio=w/h,sourceRatio=sw/sh;
+    let sx=0,sy=0,cw=sw,ch=sh;
+    if(sourceRatio>ratio){cw=sh*ratio;sx=(sw-cw)/2;}
+    else if(sourceRatio<ratio){ch=sw/ratio;sy=(sh-ch)/2;}
+    c.drawImage(img,sx,sy,cw,ch,x,y,w,h);
+  }
   function text(c,value,x,y,width,size,color='#e7bf83',weight='600'){
     if(!value)return;value=String(value).slice(0,100);c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';
     let n=size;do{c.font=weight+' '+n+'px system-ui, sans-serif';if(c.measureText(value).width<=width)break;n-=1;}while(n>12);
@@ -84,8 +93,8 @@
     text(c,'DJ ICE',w/2,h-72,w-80,35,'#17101c','700');text(c,'Le souvenir de votre soirée',w/2,h-38,w-80,20,'#99743b','500');return canvas;
   }
   async function printPage(p,key){
-    const plan=FORMATS[formatKey(key)],canvas=create(...plan.px),c=canvas.getContext('2d',{alpha:false});
-    c.fillStyle='#fff';c.fillRect(0,0,canvas.width,canvas.height);
+    key=formatKey(key);
+    const plan=FORMATS[key],canvas=create(...plan.px),c=canvas.getContext('2d',{alpha:false});
     if(key==='strip'||key==='strips'){
       let strip;
       if(typeof p.strip==='string'&&p.strip.length<=650000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(p.strip)){
@@ -94,12 +103,12 @@
       if(!strip){const img=await imageFrom(p.image);strip=stripFromSources([img],{title:p.eventName||'DJ ICE'});}
       c.drawImage(strip,0,0,600,1800);
       if(key==='strips'){c.drawImage(strip,600,0,600,1800);c.strokeStyle='#aaa';c.lineWidth=1;c.setLineDash([12,10]);c.beginPath();c.moveTo(600,0);c.lineTo(600,1800);c.stroke();}
-    }else{const img=await imageFrom(p.image);contain(c,img,0,0,canvas.width,canvas.height);}
+    }else{const img=await imageFrom(p.image);cover(c,img,0,0,canvas.width,canvas.height);}
     return {image:canvas.toDataURL('image/jpeg',.94),mm:plan.mm,px:plan.px};
   }
   function testImage(){
-    const c=create(1600,900),ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,1600,900);ctx.strokeStyle='#222';ctx.lineWidth=6;ctx.strokeRect(16,16,1568,868);
-    text(ctx,'DJ ICE · TEST D’IMPRESSION',800,160,1450,64,'#111','700');text(ctx,'Vérifiez la taille, les marges et les couleurs.',800,270,1400,36,'#333');
+    const c=create(1600,900),ctx=c.getContext('2d');ctx.fillStyle='#d9bb8a';ctx.fillRect(0,0,1600,900);ctx.fillStyle='#f5e8dc';ctx.fillRect(180,80,1240,740);ctx.strokeStyle='#222';ctx.lineWidth=6;ctx.strokeRect(180,80,1240,740);
+    text(ctx,'DJ ICE · TEST D’IMPRESSION',800,160,1450,64,'#111','700');text(ctx,'Vérifiez que la couleur atteint les bords du papier.',800,270,1400,36,'#333');
     ['#111111','#e23985','#d6ae63','#27a8b8','#74bf68','#f5e8dc'].forEach((a,i)=>{ctx.fillStyle=a;ctx.fillRect(90+i*240,380,220,220);});text(ctx,'Aucune photo client utilisée',800,760,1400,34,'#333');
     return c.toDataURL('image/jpeg',.92);
   }
