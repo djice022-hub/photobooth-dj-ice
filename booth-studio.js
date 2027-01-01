@@ -92,7 +92,7 @@
     });
     text(c,'DJ ICE',w/2,h-72,w-80,35,'#17101c','700');text(c,'Le souvenir de votre soirée',w/2,h-38,w-80,20,'#99743b','500');return canvas;
   }
-  async function printPage(p,key){
+  async function printPage(p,key,quality="high"){
     key=formatKey(key);
     const plan=FORMATS[key],canvas=create(...plan.px),c=canvas.getContext('2d',{alpha:false});
     if(key==='strip'||key==='strips'){
@@ -104,6 +104,7 @@
       c.drawImage(strip,0,0,600,1800);
       if(key==='strips'){c.drawImage(strip,600,0,600,1800);c.strokeStyle='#aaa';c.lineWidth=1;c.setLineDash([12,10]);c.beginPath();c.moveTo(600,0);c.lineTo(600,1800);c.stroke();}
     }else{const img=await imageFrom(p.image);cover(c,img,0,0,canvas.width,canvas.height);}
+    if(quality==="standard"){const reduced=create(Math.round(canvas.width*2/3),Math.round(canvas.height*2/3));reduced.getContext("2d",{alpha:false}).drawImage(canvas,0,0,reduced.width,reduced.height);return {image:reduced.toDataURL("image/jpeg",.88),mm:plan.mm,px:[reduced.width,reduced.height]};}
     return {image:canvas.toDataURL('image/jpeg',.94),mm:plan.mm,px:plan.px};
   }
   function testImage(){
@@ -114,3 +115,4 @@
   }
   window.BoothStudio={FORMATS,formatKey,frame,stripFromSources,printPage,testImage,imageFrom};
 })();
+

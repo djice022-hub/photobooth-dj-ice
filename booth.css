@@ -498,3 +498,9 @@ html.booth-public:has(#photo-result:not([hidden])) .notice:empty{display:none}
     margin:0!important;padding:0!important;border:0!important;
   }
 }
+
+
+/* Controls added without changing the full-screen camera layout. */
+#paper-alert:not([hidden]){display:block;color:#ffda8b;border-color:#976b40;background:#392a20;margin:8px 0 12px;}
+html.booth-public #guest-print:not([hidden]){background:linear-gradient(115deg,#c83277,#a43e69);color:#fff;border-color:#e377ac;min-height:56px;font-weight:800;}
+html.booth-public #guest-print:disabled{opacity:.65;}
