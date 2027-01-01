@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='djice-booth-pro28';
-const CORE=['./index.html','./booth.css?v=pro28','./booth.js?v=pro28','./manifest.json','./logo.png','./booth-tools.js?v=pro8','./booth-studio.js?v=pro13','./qr.js?v=pro8','./diaporama.html','./diaporama.js?v=pro8'];
+const CACHE='djice-booth-pro29';
+const CORE=['./index.html','./booth.css?v=pro29','./booth.js?v=pro29','./manifest.json','./logo.png','./booth-tools.js?v=pro8','./booth-studio.js?v=pro13','./qr.js?v=pro8','./diaporama.html','./diaporama.js?v=pro8'];
 const FRAMES=Array.from({length:15},(_,i)=>'./frames/cadre'+(i+1)+'.png');
 const assets=new Set([...CORE,...FRAMES,'./booth-cloud.js?v=pro10','./firebase-config.js?v=pro4'].map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
