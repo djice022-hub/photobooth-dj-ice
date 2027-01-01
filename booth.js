@@ -26,7 +26,7 @@
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro32');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro33');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -560,9 +560,66 @@
     const copy=document.createElement('div');copy.className='copy';const h=document.createElement('strong');h.textContent=title;const sub=document.createElement('small');sub.textContent=detail;copy.append(h,sub);row.append(copy);
     for(const [text,fn,cls] of buttons){const b=document.createElement('button');b.type='button';b.className=cls||'small-btn';b.textContent=text;b.onclick=fn;row.append(b);}return row;
   }
+  // Delete an event and its own photos in a single transaction, only after confirmation.
+  let deletingEvent=false;
+  function deleteEventRecords(id,expectedName,expectedIds,expectedActive){
+    return new Promise((resolve,reject)=>{
+      const t=db.transaction(['events','photos','config'],'readwrite');
+      const es=t.objectStore('events'),ps=t.objectStore('photos'),cs=t.objectStore('config');
+      const er=es.getAll(),pr=ps.getAll(),ar=cs.get('activeEvent');
+      let remaining=3,nextActive=null,reason='';
+      const stop=message=>{reason=message;t.abort();};
+      const ready=()=>{
+        if(--remaining!==0)return;
+        const list=er.result,record=list.find(e=>e.id===id);
+        const pictures=pr.result.filter(p=>p.eventId===id);
+        const active=ar.result?.value||list[0]?.id;
+        if(!record||record.name!==expectedName||active!==expectedActive||pictures.length!==expectedIds.size||pictures.some(p=>!expectedIds.has(p.id))){stop('Les données ont changé. Réessayez après actualisation.');return;}
+        const others=list.filter(e=>e.id!==id);
+        if(!others.length){stop('Créez un autre événement avant de supprimer le dernier.');return;}
+        if(validPublic()){stop('Fermez l’écran public avant de supprimer un événement.');return;}
+        nextActive=others.find(e=>e.id===active)||others.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+        for(const p of pictures){ps.delete(p.id);cs.delete('print-count:'+p.id);}
+        es.delete(id);
+        if(nextActive.id!==active)cs.put({id:'activeEvent',value:nextActive.id});
+      };
+      er.onsuccess=pr.onsuccess=ar.onsuccess=ready;
+      t.oncomplete=()=>resolve(nextActive);
+      t.onabort=()=>reject(Error(reason||'Suppression interrompue.'));
+      t.onerror=()=>reject(Error(reason||'Suppression impossible.'));
+    });
+  }
+  async function deleteEvent(id){
+    if(deletingEvent)return;
+    ensureAdmin();
+    if(validPublic()){amsg('Fermez l’écran public avant de supprimer un événement.');return;}
+    deletingEvent=true;
+    try{
+      const list=await all('events'),item=list.find(e=>e.id===id);
+      if(!item){await readLocal();renderEventList();return;}
+      if(list.length<2){amsg('Créez un autre événement avant de supprimer le dernier.');return;}
+      const active=(await get('config','activeEvent'))?.value||list[0]?.id;
+      const pictures=(await all('photos')).filter(p=>p.eventId===id);
+      const count=pictures.length;
+      const next=list.filter(e=>e.id!==id).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0))[0];
+      const warning=count?'\n\nLes '+count+' photo(s), GIF et montages de cet événement seront supprimés définitivement de cet appareil. Téléchargez d’abord le ZIP si vous souhaitez les conserver.':'';
+      const switchNotice=active===id?'\n\n« '+next.name+' » deviendra l’événement actif.':'';
+      if(!confirm('Supprimer l’événement « '+item.name+' » ?'+warning+switchNotice))return;
+      ensureAdmin();
+      const nextActive=await deleteEventRecords(id,item.name,new Set(pictures.map(p=>p.id)),active);
+      activeEvent=nextActive;await readLocal();eventAppearance();renderEventList();renderFrameVisibility();renderGallery();renderStats();notifySettings();
+      amsg('Événement supprimé : '+item.name);
+    }catch(e){amsg(e?.message||'Suppression impossible.');}
+    finally{deletingEvent=false;}
+  }
   function renderEventList(){
-    const list=$('event-list');list.replaceChildren();for(const e of events){const active=e.id===activeEvent?.id;
-      list.append(makeListRow(e.name,active?'Événement actif':photosFor(e.id).length+' photo(s)',active?[]:[['Activer',async()=>{try{ensureAdmin();if(state==='result'){resetResult();if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}}await config('activeEvent',e.id);activeEvent=e;updateHeader();eventAppearance();renderEventList();renderFrameVisibility();renderGallery();amsg('Événement actif : '+e.name);}catch(x){amsg(safeError(x));}}]]));}
+    const list=$('event-list');list.replaceChildren();
+    for(const e of events){
+      const active=e.id===activeEvent?.id;
+      const buttons=active?[]:[['Activer',async()=>{try{ensureAdmin();if(state==='result'){resetResult();if(currentPhoto&&!currentPhoto.saved){amsg('Enregistrez d’abord la photo en cours.');return;}}await config('activeEvent',e.id);activeEvent=e;updateHeader();eventAppearance();renderEventList();renderFrameVisibility();renderGallery();amsg('Événement actif : '+e.name);}catch(x){amsg(safeError(x));}}]];
+      buttons.push(['Supprimer',()=>deleteEvent(e.id),'danger']);
+      list.append(makeListRow(e.name,active?'Événement actif':photosFor(e.id).length+' photo(s)',buttons));
+    }
   }
   function renderFrameVisibility(){
     $('frame-event-name').textContent=activeEvent?.name||'';
@@ -642,9 +699,9 @@
         else report('storage','ok','Écriture réussie',detail+' Capacité totale non accessible.');
       }catch{report('storage','bad','Écriture impossible','Libérez de l’espace ou exportez les photos. Ne videz pas les données du navigateur.');}})(),
       (async()=>{try{
-        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro32')===true;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro32');let ready=false;
-        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro32','booth.css?v=pro32','booth-studio.js?v=pro13','booth-tools.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
+        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro33')===true;
+        const cache=cacheNames.find(k=>k==='djice-booth-pro33');let ready=false;
+        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro33','booth.css?v=pro33','booth-studio.js?v=pro13','booth-tools.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -734,7 +791,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro32',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro33',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();
