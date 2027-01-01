@@ -18,7 +18,7 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro15"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro15"></script>
+  <link rel="stylesheet" href="booth.css?v=pro16"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro16"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
@@ -40,6 +40,7 @@
           <p class="eyebrow">Le souvenir de votre soirée</p>
           <h1 id="welcome-title">À vous de jouer !</h1><p id="welcome-message">Choisissez votre cadre, prenez la pose et créez votre souvenir.</p><p id="camera-message" role="status"></p>
           <button type="button" id="enable-camera" class="primary">Activer la caméra</button>
+          <button type="button" class="icon-btn" id="welcome-fullscreen" title="Plein écran" aria-label="Plein écran">⛶</button>
         </div>
         <div class="countdown" id="countdown" aria-live="assertive" hidden>3</div>
         <div id="capture-progress" class="capture-progress" role="status" hidden></div><div id="flash" class="flash" aria-hidden="true"></div>

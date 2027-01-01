@@ -255,3 +255,44 @@ html.booth-public .notice{min-height:1.2em}
   html.booth-public .welcome .primary{font-size:.95rem}
   html.booth-public #fullscreen{width:38px;height:38px}
 }
+
+/* Écran d'accueil des invités : plein écran bord à bord, sans réserve pour
+   les commandes de prise de vue jusqu'à l'activation de la caméra. */
+html.booth-public:has(#welcome:not([hidden])) .booth-shell{
+  width:100%;height:100svh;height:100dvh;min-height:0;
+  margin:0;padding:0;gap:0;grid-template-rows:minmax(0,1fr);
+}
+html.booth-public:has(#welcome:not([hidden])) .stage-and-controls{
+  height:100%;gap:0;grid-template-rows:minmax(0,1fr);
+}
+html.booth-public:has(#welcome:not([hidden])) .stage-viewport{
+  height:100%;container-type:size;
+}
+html.booth-public:has(#welcome:not([hidden])) .stage{
+  width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;
+  border:0;border-radius:0;box-shadow:none;
+}
+html.booth-public:has(#welcome:not([hidden])) .controls,
+html.booth-public:has(#welcome:not([hidden])) .notice{display:none!important}
+html.booth-public #welcome-fullscreen{
+  position:absolute;right:clamp(10px,1.3vw,20px);bottom:clamp(10px,1.3vh,20px);
+  z-index:5;flex:none;opacity:.72;
+}
+html.booth-public #welcome-fullscreen:hover,
+html.booth-public #welcome-fullscreen:focus-visible{opacity:1}
+html.booth-public:has(#welcome:not([hidden])) .welcome{
+  padding:clamp(18px,4cqh,48px) clamp(18px,4cqw,60px);gap:clamp(8px,1.6cqh,18px);
+}
+html.booth-public:has(#welcome:not([hidden])) .welcome-logo{
+  width:clamp(52px,min(23cqh,35cqw),210px);
+}
+html.booth-public:has(#welcome:not([hidden])) .welcome h1{
+  font-size:clamp(1.65rem,min(5.2cqw,8.5cqh),5rem);
+}
+html.booth-public:has(#welcome:not([hidden])) .welcome #welcome-message{
+  font-size:clamp(.85rem,min(2.2cqh,4cqw),1.25rem);
+}
+@media(max-height:400px){
+  html.booth-public:has(#welcome:not([hidden])) .welcome-logo{width:clamp(40px,17cqh,70px)}
+  html.booth-public:has(#welcome:not([hidden])) .welcome{gap:6px;padding:8px 48px}
+}
