@@ -18,7 +18,7 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro19"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro19"></script>
+  <link rel="stylesheet" href="booth.css?v=pro20"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro10"></script><script defer src="booth.js?v=pro20"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
@@ -34,6 +34,7 @@
       <section class="stage" id="stage" aria-label="Aperçu de la photo">
         <video id="webcam" playsinline muted autoplay hidden></video>
         <img id="frame" class="frame-overlay" alt="" hidden>
+        <img id="photo-result-backdrop" alt="" aria-hidden="true" hidden>
         <img id="photo-result" class="photo-result" alt="Votre photo" hidden>
         <div class="welcome" id="welcome">
           <div class="welcome-logo"><img id="welcome-logo" src="logo.png" alt="DJ ICE"></div>
@@ -51,11 +52,11 @@
       <section class="controls" aria-label="Commandes de la borne">
         <div class="selection-group"><button type="button" id="frames-open" class="control-btn"><span aria-hidden="true">▧</span><div>Cadres<small id="selected-frame-name">Sans cadre</small></div></button><button type="button" id="filters-open" class="control-btn"><span aria-hidden="true">◉</span><div>Filtres<small id="selected-filter-name">Couleur</small></div></button></div>
         <button type="button" id="capture" class="capture-btn" disabled><span class="capture-icon" aria-hidden="true">●</span><span id="capture-label">Prendre une photo</span></button>
-        <div class="result-actions" id="result-actions" hidden><button type="button" id="retake" class="control-btn">Revenir à la caméra</button><button type="button" id="save-retry" class="control-btn" hidden>Réessayer l’enregistrement</button><button type="button" id="share-current" class="control-btn" hidden>Récupérer par QR code</button><button type="button" id="download-gif" class="control-btn" hidden>Télécharger le GIF</button><button type="button" id="emergency-download" class="control-btn" hidden>Télécharger cette photo</button></div>
+        <div class="result-actions" id="result-actions" hidden><button type="button" id="retake" class="control-btn primary">Prendre une nouvelle photo</button><button type="button" id="save-retry" class="control-btn" hidden>Réessayer l’enregistrement</button><button type="button" id="share-current" class="control-btn" hidden>Récupérer par QR code</button><button type="button" id="download-gif" class="control-btn" hidden>Télécharger le GIF</button><button type="button" id="emergency-download" class="control-btn" hidden>Télécharger cette photo</button></div>
         <button type="button" class="control-btn" id="cancel-sequence" hidden>Annuler la séance</button><div class="session-tools"><div class="session-summary"><span id="capture-mode">Mode classique · 1 photo</span><span id="photo-count">0 photo</span><small id="session-hint">Les photos sont conservées sur cette borne.</small></div><button type="button" class="icon-btn" id="fullscreen" title="Plein écran" aria-label="Plein écran">⛶</button></div>
+        <p id="notice" class="notice" role="status">Touchez « Activer la caméra » pour commencer.</p>
       </section>
     </div>
-    <p id="notice" class="notice" role="status">Touchez « Activer la caméra » pour commencer.</p>
   </main>
 
   <dialog id="frames-dialog" class="dialog selection-dialog"><div class="dialog-head"><div><h2>Choisir un cadre</h2><p id="frame-hint">Un cadre pour votre souvenir.</p></div><button type="button" class="close-btn" data-close="frames-dialog" aria-label="Fermer">×</button></div><div class="frame-grid" id="frame-grid"></div></dialog>

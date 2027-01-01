@@ -401,3 +401,67 @@ html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice{font-
 }
 
 html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) #camera-tag{display:none!important}
+
+/* Photo terminée : toute la surface de l'écran, sans sacrifier les bords
+   du cadre choisi. Le fond utilise seulement la photo locale déjà prise. */
+html.booth-public:has(#photo-result:not([hidden])) .booth-shell{
+  position:relative;width:100%;height:100svh;height:100dvh;min-height:0;
+  padding:0;margin:0;gap:0;grid-template-rows:minmax(0,1fr);
+}
+html.booth-public:has(#photo-result:not([hidden])) .stage-and-controls{
+  position:relative;height:100%;gap:0;grid-template-rows:minmax(0,1fr);
+}
+html.booth-public:has(#photo-result:not([hidden])) .stage-viewport{height:100%;container-type:size}
+html.booth-public:has(#photo-result:not([hidden])) .stage{
+  width:100%;height:100%;max-width:none;max-height:none;aspect-ratio:auto;
+  border:0;border-radius:0;box-shadow:none;
+}
+html.booth-public:has(#photo-result:not([hidden])) #photo-result-backdrop{
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;
+  filter:blur(30px) brightness(.66);transform:scale(1.12);
+  z-index:1;pointer-events:none;
+}
+html.booth-public:has(#photo-result:not([hidden])) .stage .photo-result{
+  inset:0;width:100%;height:100%;object-fit:contain;aspect-ratio:auto;
+  translate:none;background:transparent;
+}
+html.booth-public:has(#photo-result:not([hidden])) .result-banner{
+  top:clamp(10px,1.4vh,20px);bottom:auto;left:50%;
+  max-width:min(94%,460px);
+}
+html.booth-public:has(#photo-result:not([hidden])) .controls{
+  position:absolute;inset:auto 0 0;z-index:10;
+  width:100%;max-width:none;margin:0;align-items:center;justify-content:center;
+  padding:clamp(12px,1.5vw,25px);
+  background:linear-gradient(to top,rgba(9,8,13,.92),rgba(9,8,13,.65) 55%,transparent);
+  gap:12px 18px;
+}
+html.booth-public:has(#photo-result:not([hidden])) .session-tools,html.booth-public:has(#photo-result:not([hidden])) .selection-group,html.booth-public:has(#photo-result:not([hidden])) #capture{display:none!important}
+html.booth-public:has(#photo-result:not([hidden])) .result-actions{justify-content:center;align-items:center;gap:10px}
+html.booth-public:has(#photo-result:not([hidden])) #retake{
+  min-height:clamp(66px,5vw,96px);border-radius:60px;
+  padding:clamp(12px,1.2vw,20px) clamp(20px,2.1vw,36px);
+  font-size:clamp(1.15rem,1.75vw,1.9rem);font-weight:800;
+  background:linear-gradient(115deg,var(--event-accent),color-mix(in srgb,var(--event-accent) 60%,#ffb261));
+  color:var(--event-text,#fff);border-color:#ffad8266;
+}
+html.booth-public:has(#photo-result:not([hidden])) .result-actions .control-btn:not(#retake){
+  background:rgba(20,18,26,.88);border-color:#ffffff30;
+}
+/* Le message accompagne la commande, au lieu de créer une ligne sous l'écran. */
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice,html.booth-public:has(#photo-result:not([hidden])) .notice{
+  position:static;inset:auto;transform:none;margin:0;min-height:0;
+  color:#fff;text-shadow:0 1px 5px #000;pointer-events:none;
+  font-size:clamp(.85rem,1vw,1.05rem);
+  overflow-wrap:anywhere;align-self:center;
+}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{padding-bottom:clamp(12px,1.3vw,24px)}
+@media(min-width:1050px){
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice{grid-column:3;grid-row:1;justify-self:start;text-align:left}
+  html.booth-public:has(#photo-result:not([hidden])) .controls{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr)}
+  html.booth-public:has(#photo-result:not([hidden])) .result-actions{grid-column:2;grid-row:1;justify-self:center}
+  html.booth-public:has(#photo-result:not([hidden])) .notice{grid-column:3;grid-row:1;justify-self:start;text-align:left}
+}
+@media(max-width:1049px){
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice,html.booth-public:has(#photo-result:not([hidden])) .notice{flex:1 0 100%;order:4;text-align:center}
+}
