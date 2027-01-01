@@ -28,7 +28,7 @@
     ensureAdmin();
     if(validPublic()){publicWin.focus();updatePublicUI();return;}
     publicKey=uuid()+uuid();publicPaired=false;publicLastPhoto='';
-    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro30');
+    const url=new URL('index.html',location.href);url.searchParams.set('public',publicKey);url.searchParams.set('v','pro31');
     publicWin=window.open(url.href,'DJICE-photobooth-public','popup,width=1200,height=800');
     if(!publicWin){publicKey='';updatePublicUI('Autorisez les fenêtres pop-up pour ouvrir l’écran public.');return;}
     clearInterval(publicTimer);publicTimer=setInterval(()=>{
@@ -731,9 +731,8 @@
   async function runDiagnostics(){
     if(!isAdmin()||$('diag-test-camera').disabled||$('diag-run').disabled)return;const revision=++diagnosticRevision,b=$('diag-run');b.disabled=true;
     const report=(...args)=>diagStatus(...args,revision);
-    for(const key of ['camera','storage','cloud','offline','printer'])report(key,'idle','Vérification…','Contrôle en cours.');
+    for(const key of ['camera','storage','cloud','offline'])report(key,'idle','Vérification…','Contrôle en cours.');
     const checks=[
-      (async()=>{try{const test=(await get('config','printTestOK'))?.value;report('printer',test?'ok':'warn',test?'Tirage confirmé par DJ':'Tirage à vérifier',test?'Dernière confirmation : '+new Date(test).toLocaleString('fr-FR')+'.':'Imprimez une page test.');}catch{report('printer','warn','Tirage à vérifier','Imprimez une page test.');}})(),
       (async()=>{try{
         if(!navigator.mediaDevices?.getUserMedia){report('camera','bad','Caméra indisponible','Navigateur sans accès à la caméra.');return;}
         const track=activeStream?.getVideoTracks?.()[0];
@@ -754,9 +753,9 @@
         try{await Promise.race([cloud.checkConnection(),wait(8000).then(()=>{throw Error('Délai dépassé');})]);report('cloud','ok','Accès Firebase vérifié','Test de lecture réussi. Aucune photo de test envoyée.');}catch{report('cloud','bad','Accès non confirmé','Vérifiez Internet et la connexion Google.');}
       })(),
       (async()=>{try{
-        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro30')===true;
-        const cache=cacheNames.find(k=>k==='djice-booth-pro30');let ready=false;
-        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro30','booth.css?v=pro30','booth-studio.js?v=pro13','booth-tools.js?v=pro8','qr.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
+        const cacheNames='caches' in window?await caches.keys():[],active=navigator.serviceWorker?.controller?.scriptURL?.includes('v=pro31')===true;
+        const cache=cacheNames.find(k=>k==='djice-booth-pro31');let ready=false;
+        if(cache){const c=await caches.open(cache);const files=['index.html','booth.js?v=pro31','booth.css?v=pro31','booth-studio.js?v=pro13','booth-tools.js?v=pro8','qr.js?v=pro8','logo.png',...BUILTIN.map(f=>f.src)];ready=(await Promise.all(files.map(f=>c.match(new URL(f,location.href))))).every(Boolean);}
         if(active&&ready)report('offline','ok','Application mise en cache','Les commandes et le stockage local restent disponibles sans réseau.');else report('offline','warn','Cache non confirmé','Laissez le site se charger en ligne avant la prestation.');
       }catch{report('offline','warn','Cache non vérifié','Vérifiez le navigateur.');}})()
     ];
@@ -808,9 +807,7 @@
     $('public-open').onclick=openPublic;$('public-close').onclick=closePublic;
     for(const id of ['frames-dialog','filters-dialog','share-dialog'])$(id).addEventListener('close',()=>{if(publicSettingsPending)schedulePublicSettings();});
     $('guest-print').onclick=()=>requestPrint(currentPhoto,true);
-    $('diag-print-ok').onclick=async()=>{ensureAdmin();if(!confirm('Avez-vous réellement vérifié le tirage papier et les bords ?'))return;await config('printTestOK',Date.now());runDiagnostics();};
     $('diag-run').onclick=runDiagnostics;$('diag-test-camera').onclick=testDiagnosticCamera;
-    $('diag-print').onclick=()=>{ensureAdmin();if(!confirm('Ouvrir une page test dans le format d’impression par défaut ? Vous pourrez annuler dans la boîte d’impression.'))return;requestPrint({id:'diagnostic-test',image:studio.testImage(),eventName:'Test d’impression'},false,prefs.printFormat);};
     $('enable-camera').onclick=()=>{if(prefs.sound)tools.enableSound();initCamera();};
     navigator.mediaDevices?.addEventListener?.('devicechange',()=>{if(guest&&cameraWanted&&!activeStream&&state==='idle'&&prefs.reconnect){cameraRetryCount=0;scheduleCameraRetry();}});
     $('share-current').onclick=requestQR;$('share-close').onclick=()=>closeDialog('share-dialog');$('share-dialog').addEventListener('close',clearShare);
@@ -869,7 +866,7 @@
       document.documentElement.classList.add('booth-ready');
       if(publicSettingsPending)schedulePublicSettings();
     }catch(e){$('booth-start-status').textContent='Stockage local indisponible. Utilisez un navigateur normal et vérifiez l’espace disponible.';$('enable-camera').disabled=true;}
-    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro30',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
+    if('serviceWorker' in navigator){navigator.serviceWorker.register('./sw.js?v=pro31',{updateViaCache:'none'}).catch(()=>{/* Le stockage des photos reste local même sans le cache de l’application. */});}
   }
   start().catch(()=>{$('booth-start-status').textContent='Le Photobooth n’a pas pu démarrer.';});
 })();

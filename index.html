@@ -4,7 +4,7 @@
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0910"><meta name="robots" content="noindex,nofollow">
   <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="djice-booth-version" content="pro30">
+  <meta name="djice-booth-version" content="pro31">
   <title>DJ ICE | Photobooth</title>
   <script>
     (()=>{const query=new URLSearchParams(location.search);let admin=false;
@@ -19,7 +19,7 @@
       if(!admin&&!guest)location.replace(new URL('../dj-ice/launcher/#photobooth',location.href));
     })();
   </script><link rel="icon" href="logo.png"><link rel="apple-touch-icon" href="logo.png"><link rel="manifest" href="manifest.json">
-  <link rel="stylesheet" href="booth.css?v=pro30"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro13"></script><script defer src="booth.js?v=pro30"></script>
+  <link rel="stylesheet" href="booth.css?v=pro31"><script defer src="qr.js?v=pro8"></script><script defer src="booth-tools.js?v=pro8"></script><script defer src="booth-studio.js?v=pro13"></script><script defer src="booth.js?v=pro31"></script>
 <style id="print-page-style"></style>
 </head>
 <body>
@@ -118,10 +118,10 @@
           <div class="diagnostic-card"><span>Caméra</span><strong id="diag-camera" data-status="idle">Non vérifiée</strong><small id="diag-camera-detail">Cliquez sur Tester la caméra pour vérifier le flux.</small></div>
           <div class="diagnostic-card"><span>Stockage local</span><strong id="diag-storage" data-status="idle">Non vérifié</strong><small id="diag-storage-detail">Capacité estimée et test d’écriture.</small></div>
           <div class="diagnostic-card"><span>Sauvegarde en ligne</span><strong id="diag-cloud" data-status="idle">Non vérifiée</strong><small id="diag-cloud-detail">Connexion Google et accès à Firebase.</small></div>
-          <div class="diagnostic-card"><span>Imprimante</span><strong id="diag-printer" data-status="idle">Non vérifiés</strong><small id="diag-printer-detail">Faites un tirage test puis confirmez le résultat.</small></div><div class="diagnostic-card"><span>Mode hors connexion</span><strong id="diag-offline" data-status="idle">Non vérifié</strong><small id="diag-offline-detail">Cache de l’application et navigateur.</small></div>
+          <div class="diagnostic-card"><span>Mode hors connexion</span><strong id="diag-offline" data-status="idle">Non vérifié</strong><small id="diag-offline-detail">Cache de l’application et navigateur.</small></div>
         </div>
-        <div class="cloud-buttons"><button type="button" class="primary" id="diag-run">Vérifier la borne</button><button type="button" class="small-btn" id="diag-test-camera">Tester la caméra</button><button type="button" class="small-btn" id="diag-print">Imprimer une page test</button><button type="button" class="small-btn" id="diag-print-ok">Confirmer le tirage test réussi</button></div>
-        <p class="muted small">Le test caméra demande votre autorisation puis referme le flux de test. Sélectionnez le format de papier correspondant, les marges sur « Aucune » et le mode « Sans bordure » de l’imprimante. Le fond coloré de la page test doit atteindre les bords.</p>
+        <div class="cloud-buttons"><button type="button" class="primary" id="diag-run">Vérifier la borne</button><button type="button" class="small-btn" id="diag-test-camera">Tester la caméra</button></div>
+        <p class="muted small">Le test caméra demande votre autorisation puis referme le flux de test.</p>
       </section>
       <section id="tab-sync" class="tab-panel" hidden><h3>Sauvegarde en ligne</h3><p>Les photos sont enregistrées localement, même sans Internet. Connectez-vous à votre compte de gestion pour sauvegarder et consulter les photos sur vos autres appareils.</p><div id="cloud-state" class="admin-notice" role="status">Non connecté.</div><div class="cloud-buttons"><button type="button" class="primary" id="google-login">Connexion Google</button><button type="button" class="small-btn" id="cloud-logout" hidden>Déconnecter la sauvegarde</button><button type="button" class="small-btn" id="cloud-sync" hidden>Synchroniser maintenant</button></div><details id="email-login-wrap"><summary>Connexion par e-mail (si configurée)</summary><form id="email-login"><label>Adresse e-mail<input id="cloud-email" type="email" autocomplete="username" required></label><label>Mot de passe<input id="cloud-password" type="password" autocomplete="current-password" required></label><button type="submit" class="small-btn">Se connecter</button></form></details><p class="muted small">Après connexion, les nouvelles photos sont synchronisées lorsque la connexion Internet revient. Déconnectez la sauvegarde avant de laisser l’appareil sans surveillance. Aucun abonnement n’est activé par cette application.</p><p id="sync-progress" role="status"></p>
         <div class="admin-block"><h3>Partage par QR code</h3><p>Permet à un invité de récupérer uniquement la photo qu’il vient de prendre, avec un lien chiffré valable 15 minutes. La galerie reste privée.</p>

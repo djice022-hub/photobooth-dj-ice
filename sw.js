@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='djice-booth-pro30';
-const CORE=['./index.html','./booth.css?v=pro30','./booth.js?v=pro30','./manifest.json','./logo.png','./booth-tools.js?v=pro8','./booth-studio.js?v=pro13','./qr.js?v=pro8','./diaporama.html','./diaporama.js?v=pro8'];
-const VERSION=30;
+const CACHE='djice-booth-pro31';
+const CORE=['./index.html','./booth.css?v=pro31','./booth.js?v=pro31','./manifest.json','./logo.png','./booth-tools.js?v=pro8','./booth-studio.js?v=pro13','./qr.js?v=pro8','./diaporama.html','./diaporama.js?v=pro8'];
+const VERSION=31;
 const scope=self.registration.scope;
 const fresh=(path)=>new Request(new URL(path,scope),{cache:'reload'});
 const pageVersion=async response=>{try{return Number((await response.clone().text()).match(/booth\.js\?v=pro(\d+)/)?.[1])||0;}catch{return 0;}};
@@ -9,7 +9,7 @@ const FRAMES=Array.from({length:15},(_,i)=>'./frames/cadre'+(i+1)+'.png');
 const assets=new Set([...CORE,...FRAMES,'./booth-cloud.js?v=pro10','./firebase-config.js?v=pro4'].map(x=>new URL(x,self.registration.scope).href));
 self.addEventListener('install',event=>event.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
-  const page=await fetch(fresh('./index.html?v=pro30'));
+  const page=await fetch(fresh('./index.html?v=pro31'));
   if(!page.ok||await pageVersion(page)<VERSION)throw Error('Version du Photobooth pas encore disponible');
   await cache.addAll(CORE.filter(x=>x!=='./index.html').map(fresh));
   await cache.addAll(FRAMES.map(fresh));
