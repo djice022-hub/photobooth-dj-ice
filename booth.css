@@ -358,3 +358,44 @@ html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice{
   html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{padding-bottom:40px}
   html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) #capture{flex:1 0 95%;order:-1}
 }
+
+/* Commandes tactiles de la caméra : plus grandes et sans résumé de session.
+   Le bouton plein écran reste disponible sur l'accueil et les résultats. */
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .session-tools{display:none!important}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{padding-bottom:40px}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group{gap:clamp(9px,1vw,16px)}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group .control-btn{
+  min-width:clamp(126px,10.5vw,176px);
+  min-height:clamp(76px,5vw,96px);
+  padding:12px clamp(13px,1.1vw,22px);
+  gap:clamp(10px,1vw,16px);border-radius:16px;
+  font-size:clamp(1rem,1.25vw,1.35rem);
+}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group .control-btn span{font-size:clamp(1.7rem,2vw,2.4rem)}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group .control-btn small{font-size:clamp(.8rem,.95vw,1rem);max-width:128px}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) #capture{
+  min-width:clamp(300px,25vw,480px);
+  min-height:clamp(80px,5.5vw,108px);
+  padding:clamp(16px,1.2vw,24px) clamp(22px,2.3vw,46px);
+  font-size:clamp(1.45rem,2.05vw,2.35rem);
+  border-radius:60px;
+}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .capture-icon{
+  width:clamp(38px,2.6vw,48px);height:clamp(38px,2.6vw,48px);
+  font-size:1.35rem;flex:none;
+}
+html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .notice{font-size:clamp(.85rem,1vw,1.05rem);bottom:9px}
+@media(min-width:851px) and (max-width:1049px){
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{justify-content:center;gap:14px 25px}
+}
+@media(max-width:850px){
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{justify-content:center;gap:10px;padding-bottom:38px}
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group .control-btn{min-width:116px;min-height:64px;padding:9px 13px;font-size:1rem}
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) #capture{min-width:min(100%,260px);min-height:68px;font-size:1.22rem;padding:10px 20px}
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .capture-icon{width:34px;height:34px;font-size:1.1rem}
+}
+@media(max-width:480px){
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .controls{padding-bottom:48px}
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) .selection-group .control-btn{min-width:118px}
+  html.booth-public:has(#welcome[hidden]):has(#webcam:not([hidden])) #capture{min-width:0;width:100%;flex:1 0 100%;order:-1}
+}
